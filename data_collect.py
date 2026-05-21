@@ -11,7 +11,7 @@ from mediapipe.tasks.python import vision
 WINDOW_SIZE = 30
 DATASET_PATH = "dataset"
 NUM_LANDMARKS = 21
-FEATURE_DIM = NUM_LANDMARKS * 3
+FEATURE_DIM = NUM_LANDMARKS * 3 * 3
 GESTURE_MODEL_PATH = "models/gesture_recognizer.task"
 MAX_CAMERA_INDEX = 20
 CAMERA_WARMUP_FRAMES = 60
@@ -177,7 +177,7 @@ def create_mediapipe_hands():
     options = vision.GestureRecognizerOptions(
         base_options=base_options, 
         running_mode=vision.RunningMode.VIDEO,
-        num_hands=2,
+        num_hands=3,
         min_hand_detection_confidence=0.5,
         min_hand_presence_confidence=0.5,
         min_tracking_confidence=0.5
@@ -314,12 +314,18 @@ def main():
 
         if result.hand_landmarks:
             hand_detected = True
+            print("So tay:", len(result.hand_landmarks))
+            for hand in result.hand_landmarks:
+                draw_landmarks(frame, hand)
 
-            hand_landmarks = result.hand_landmarks[0]
+            feature = []
+            for hand in result.hand_landmarks:
+                feature.append(normalize_landmarks(hand))
 
-            draw_landmarks(frame, hand_landmarks)
+            if len(feature) == 1:
+                feature.append(np.zeros(NUM_LANDMARKS * 3, dtype=np.float32))
 
-            feature_vector = normalize_landmarks(hand_landmarks)
+            feature_vector = np.concatenate(feature)
 
             if feature_vector.shape[0] == FEATURE_DIM:
                 buffer.append(feature_vector)
