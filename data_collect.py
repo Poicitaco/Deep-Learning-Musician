@@ -11,7 +11,7 @@ from mediapipe.tasks.python import vision
 WINDOW_SIZE = 30
 DATASET_PATH = "dataset"
 NUM_LANDMARKS = 21
-FEATURE_DIM = NUM_LANDMARKS * 3 * 3
+FEATURE_DIM = NUM_LANDMARKS * 3 * 2
 GESTURE_MODEL_PATH = "models/gesture_recognizer.task"
 MAX_CAMERA_INDEX = 20
 CAMERA_WARMUP_FRAMES = 60
@@ -177,7 +177,7 @@ def create_mediapipe_hands():
     options = vision.GestureRecognizerOptions(
         base_options=base_options, 
         running_mode=vision.RunningMode.VIDEO,
-        num_hands=3,
+        num_hands=2,
         min_hand_detection_confidence=0.5,
         min_hand_presence_confidence=0.5,
         min_tracking_confidence=0.5
