@@ -8,6 +8,9 @@ Source code, report, notebooks, and the raw gesture-video dataset:
 
 https://github.com/Poicitaco/Deep-Learning-Musician
 
+- Source code: https://github.com/Poicitaco/Deep-Learning-Musician/tree/main/scripts
+- Raw video dataset: https://github.com/Poicitaco/Deep-Learning-Musician/tree/main/dataset/raw_videos
+
 ## Structure
 
 - `scripts/`: data collection, preprocessing, and NumPy CNN training code.
