@@ -4,4 +4,16 @@ __pycache__/
 models/*.pkl
 models/*.npy
 models/*.npz
+models/
 dataset/processed/
+artifacts/
+.agents/
+skills-lock.json
+report/*.aux
+report/*.fls
+report/*.fdb_latexmk
+report/*.lof
+report/*.log
+report/*.lot
+report/*.out
+report/*.toc

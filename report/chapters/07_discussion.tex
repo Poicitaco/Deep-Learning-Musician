@@ -1,0 +1,47 @@
+\chapter{Thảo luận}
+
+\section{Ý nghĩa của kết quả}
+
+Accuracy 93.07\% và macro F1-score 93.10\% cho thấy một kiến trúc rất nhỏ vẫn có thể học được khác biệt giữa bốn cử chỉ khi dữ liệu đầu vào đã được biến đổi hợp lý. Kết quả này không có nghĩa CNN đã giải quyết hoàn toàn bài toán nhận diện cử chỉ tổng quát. Nó cho thấy lựa chọn biểu diễn motion image giúp giảm đáng kể độ khó của bài toán trong bối cảnh camera cố định.
+
+\section{Đánh đổi giữa độ đơn giản và thông tin thời gian}
+
+Motion image giúp giảm một video thành ma trận $32 \times 32$, nhờ đó mô hình chỉ có 8276 tham số. Đổi lại, phép tích lũy làm mất một phần thứ tự thời gian. Hai cử chỉ có quỹ đạo giống nhau nhưng thứ tự chuyển động ngược nhau có thể trở nên khó phân biệt nếu motion image không giữ đủ dấu vết hướng.
+
+Trong dataset hiện tại, trọng số thời gian tăng nhẹ và quy tắc quay video một chiều giúp giảm vấn đề này. Tuy nhiên, khi mở rộng tập cử chỉ, hệ thống nên thử biểu diễn nhiều đoạn thời gian hoặc mô hình xử lý chuỗi.
+
+\section{Tại sao lớp idle khó hơn}
+
+Lớp \textit{idle} không hoàn toàn đồng nghĩa với ảnh đen. Chuyển động nhỏ của cơ thể, thay đổi ánh sáng, nhiễu từ camera và thời gian thích nghi ban đầu của MOG2 đều có thể tạo foreground. Vì vậy, \textit{idle} vừa có thể bị nhầm thành cử chỉ động, vừa có thể thu hút các cử chỉ thực hiện quá nhẹ.
+
+Một hướng cải thiện là đặt ngưỡng năng lượng chuyển động trước CNN. Nếu tổng cường độ motion image thấp hơn ngưỡng, hệ thống có thể ưu tiên \textit{idle}. Tuy nhiên, ngưỡng này cần được chọn trên validation set để tránh làm giảm recall của các cử chỉ nhẹ.
+
+\section{Độ tin cậy và tính tổng quát hóa}
+
+Kết quả test hiện tại phản ánh hiệu năng trên các video được chia ngẫu nhiên từ cùng nguồn thu. Nếu các video train và test có cùng người quay, nền, góc camera và phiên ghi, accuracy có thể cao hơn hiệu năng trong môi trường mới. Do đó, bước đánh giá tiếp theo nên tách dữ liệu theo người dùng hoặc phiên quay.
+
+\section{Tính đúng đắn của quy trình đánh giá}
+
+Phiên bản hiện tại chọn checkpoint theo test accuracy để phục vụ bài tập nhỏ. Trong một quy trình nghiên cứu nghiêm ngặt hơn, test set chỉ nên được dùng một lần ở cuối. Việc chọn epoch, augmentation và siêu tham số phải dựa trên validation set. Báo cáo chủ động ghi nhận điểm này để tránh diễn giải quá mức kết quả.
+
+\section{Khả năng triển khai realtime}
+
+Kiến trúc nhỏ và input $32 \times 32$ là tiền đề thuận lợi cho realtime. Tuy nhiên, để tuyên bố hệ thống realtime cần đo thời gian tiền xử lý, thời gian suy luận, tốc độ khung hình và độ trễ phản hồi trên thiết bị mục tiêu. Ngoài ra, dự đoán theo từng cửa sổ video cần được làm mượt để hạn chế nhấp nháy nhãn.
+
+\section{Rủi ro và hướng giảm thiểu}
+
+\begin{table}[H]
+\centering
+\caption{Rủi ro kỹ thuật và hướng giảm thiểu}
+\begin{tabularx}{\textwidth}{p{4cm}X}
+\toprule
+\textbf{Rủi ro} & \textbf{Hướng giảm thiểu} \\
+\midrule
+Ánh sáng thay đổi mạnh & Thu thêm dữ liệu đa điều kiện; thử chuẩn hóa cường độ và điều chỉnh MOG2. \\
+Nền có nhiều vật chuyển động & Giới hạn ROI; thử segmentation tay hoặc landmark bàn tay. \\
+Nhầm idle với cử chỉ nhẹ & Bổ sung validation set; thử ngưỡng năng lượng motion và hard-example mining. \\
+Overfitting theo người quay & Tách dữ liệu theo người dùng; đánh giá cross-session và cross-subject. \\
+Mất thông tin thứ tự thời gian & Dùng nhiều motion image theo đoạn hoặc mô hình chuỗi. \\
+\bottomrule
+\end{tabularx}
+\end{table}

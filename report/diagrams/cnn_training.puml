@@ -1,0 +1,39 @@
+@startuml
+title Sanuxibeat - Sơ đồ huấn luyện CNN
+
+skinparam backgroundColor white
+skinparam activity {
+  BackgroundColor #F7FAFC
+  BorderColor #2D3748
+  FontColor #1A202C
+  DiamondBackgroundColor #EBF8FF
+  DiamondBorderColor #2B6CB0
+}
+skinparam ArrowColor #2D3748
+
+start
+:Tải ảnh chuyển động X và nhãn y;
+:Chia dữ liệu thành tập train và test;
+:Khởi tạo trọng số CNN;
+
+while (Còn epoch?) is (có)
+  :Xáo trộn mẫu huấn luyện;
+  while (Còn mini-batch?) is (có)
+    :Tăng cường dữ liệu nhẹ;
+    :Lan truyền thuận;
+    :Tính hàm mất mát Softmax Cross Entropy;
+    :Lan truyền ngược;
+    :Cập nhật trọng số bằng Gradient Descent;
+  endwhile (không)
+  :Đánh giá độ chính xác trên tập train và test;
+  if (Độ chính xác test hiện tại tốt nhất?) then (có)
+    :Lưu tham số mô hình tốt nhất;
+  endif
+endwhile (không)
+
+:Khôi phục tham số mô hình tốt nhất;
+:Tính ma trận nhầm lẫn;
+:Lưu mô hình và các chỉ số;
+stop
+
+@enduml

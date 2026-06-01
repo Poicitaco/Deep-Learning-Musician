@@ -1,0 +1,34 @@
+@startuml
+title Sanuxibeat - Sơ đồ tiền xử lý MOG2
+
+skinparam backgroundColor white
+skinparam activity {
+  BackgroundColor #F7FAFC
+  BorderColor #2D3748
+  FontColor #1A202C
+  DiamondBackgroundColor #FFF5F5
+  DiamondBorderColor #C53030
+}
+skinparam ArrowColor #2D3748
+
+start
+:Mở một video cử chỉ;
+:Khởi tạo bộ tách nền MOG2;
+:Khởi tạo ma trận tích lũy chuyển động;
+
+while (Còn khung hình?) is (có)
+  :Đọc khung hình tiếp theo;
+  :Cắt vùng quan tâm;
+  :Đổi kích thước về 32 x 32;
+  :Chuyển sang ảnh xám;
+  :Làm mờ Gaussian;
+  :Tạo mặt nạ tiền cảnh bằng MOG2;
+  :Lọc hình thái học open và close;
+  :Cộng mặt nạ có trọng số vào ma trận tích lũy;
+endwhile (không)
+
+:Chuẩn hóa ma trận tích lũy;
+:Trả về một ảnh chuyển động 32 x 32;
+stop
+
+@enduml

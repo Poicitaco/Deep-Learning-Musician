@@ -1,0 +1,143 @@
+\chapter{Dữ liệu và tiền xử lý}
+
+\section{Thiết kế bộ dữ liệu}
+
+Bộ dữ liệu được thu từ các video ngắn, mỗi video chứa một hành động chính kéo dài khoảng một giây. Camera giữ cố định và hướng chính diện vào phần thân trên. Việc giới hạn một hành động cho mỗi video làm giảm nhiễu nhãn và giúp ảnh chuyển động phản ánh đúng lớp cần học.
+
+\begin{table}[H]
+\centering
+\caption{Ý nghĩa các lớp cử chỉ}
+\begin{tabular}{ll}
+\toprule
+\textbf{Lớp} & \textbf{Mô tả} \\
+\midrule
+idle & Hai tay gần trung tâm, không có chuyển động chủ đích rõ \\
+left & Hai tay đi từ trung tâm sang trái \\
+right & Hai tay đi từ trung tâm sang phải \\
+clap & Hai tay đi vào nhau và kết thúc gần trung tâm \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Nguyên tắc thu thập}
+
+\begin{itemize}
+    \item Camera cố định để MOG2 có thể học nền ổn định.
+    \item Mỗi file video chỉ chứa một nhãn.
+    \item Video \textit{left} và \textit{right} chỉ giữ pha đi từ trung tâm sang hướng đích.
+    \item Video \textit{clap} giữ pha hai tay đi vào nhau.
+    \item Điều kiện nền và ánh sáng tương đối ổn định trong tập dữ liệu hiện tại.
+\end{itemize}
+
+Không quay cả chu kỳ đi và quay về cho lớp \textit{left}/\textit{right}. Nếu một video \textit{left} chứa cả pha quay về trung tâm, motion pattern có thể chứa thành phần giống cử chỉ \textit{right}, làm tăng mơ hồ nhãn.
+
+\section{Phân bố dữ liệu sau khi chạy lại}
+
+Pipeline được chạy lại trên toàn bộ video hiện có. Tổng số mẫu là 511, phân bố gần cân bằng:
+
+\begin{table}[H]
+\centering
+\caption{Phân bố bộ dữ liệu hiện tại}
+\label{tab:data_distribution}
+\begin{tabular}{lrr}
+\toprule
+\textbf{Lớp} & \textbf{Số video} & \textbf{Tỷ lệ} \\
+\midrule
+idle & 127 & 24.85\% \\
+left & 132 & 25.83\% \\
+right & 127 & 24.85\% \\
+clap & 125 & 24.46\% \\
+\midrule
+\textbf{Tổng} & \textbf{511} & \textbf{100\%} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.82\textwidth]{figures/dataset_distribution.png}
+\caption{Phân bố dữ liệu sau khi tiền xử lý lại toàn bộ video.}
+\label{fig:dataset_distribution}
+\end{figure}
+
+\section{Pipeline tiền xử lý}
+
+Mỗi video được biến đổi theo chuỗi:
+
+\begin{align*}
+\text{Video} &\rightarrow \text{Crop} \rightarrow \text{Resize}
+\rightarrow \text{Grayscale} \rightarrow \text{Blur} \\
+&\rightarrow \text{MOG2} \rightarrow \text{Morphology}
+\rightarrow \text{Accumulate} \rightarrow \text{Normalize}
+\end{align*}
+
+\begin{table}[H]
+\centering
+\caption{Tham số tiền xử lý}
+\begin{tabular}{ll}
+\toprule
+\textbf{Tham số} & \textbf{Giá trị} \\
+\midrule
+Kích thước motion image & $32 \times 32$ \\
+Crop theo chiều dọc & Từ 10\% đến 95\% chiều cao frame \\
+Gaussian blur & Kernel $5 \times 5$ \\
+MOG2 history & 20 frame \\
+MOG2 variance threshold & 25 \\
+Shadow detection & Tắt \\
+Morphology kernel & $3 \times 3$ \\
+Trọng số thời gian & $w_t = 0.5 + t/60$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.62\textwidth]{figures/mog2_preprocessing.png}
+\caption{Flow diagram tiền xử lý video bằng MOG2.}
+\label{fig:mog2_preprocessing_flow}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.96\textwidth]{figures/raw_to_motion_example.png}
+\caption{Ví dụ chuyển video ngắn thành một motion image đầu vào cho CNN.}
+\label{fig:raw_to_motion}
+\end{figure}
+
+\section{Dữ liệu đầu ra}
+
+Sau tiền xử lý, mỗi video sinh một tensor một kênh:
+
+\[
+X \in \mathbb{R}^{511 \times 1 \times 32 \times 32},
+\quad
+y \in \mathbb{N}^{511}
+\]
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.94\textwidth]{figures/motion_image_examples.png}
+\caption{Motion image đại diện của bốn lớp sau MOG2 và chuẩn hóa.}
+\label{fig:motion_examples}
+\end{figure}
+
+Hình \ref{fig:motion_examples} cho thấy các lớp có phân bố chuyển động khác nhau. \textit{left} và \textit{right} khác nhau chủ yếu ở hướng phân bố vùng sáng; \textit{clap} tập trung hơn ở vùng giữa; \textit{idle} thường có tín hiệu yếu hoặc phân tán.
+
+\section{Chia train và test}
+
+Hệ thống dùng stratified split với seed 42. Mỗi lớp lấy 20\% số mẫu làm test, phần còn lại dùng để train. Kết quả:
+
+\begin{table}[H]
+\centering
+\caption{Kích thước train/test}
+\begin{tabular}{lrr}
+\toprule
+\textbf{Tập dữ liệu} & \textbf{Số mẫu} & \textbf{Tỷ lệ thực tế} \\
+\midrule
+Train & 410 & 80.23\% \\
+Test & 101 & 19.77\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Tập test được giữ cố định giữa các cấu hình augmentation để bảo đảm so sánh công bằng.

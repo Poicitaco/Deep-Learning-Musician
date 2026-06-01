@@ -1,0 +1,58 @@
+\chapter{Giới thiệu}
+
+\section{Bối cảnh}
+
+Các hệ thống tương tác người--máy hiện đại ngày càng hướng đến trải nghiệm tự nhiên, trực quan và hạn chế phụ thuộc vào thiết bị vật lý. Trong lĩnh vực âm nhạc số, camera có thể đóng vai trò như một cảm biến không chạm: người dùng thực hiện cử chỉ tay trước ống kính, hệ thống nhận diện hành động và chuyển kết quả thành tín hiệu điều khiển âm thanh.
+
+Đề tài \textit{Sanuxibeat} xây dựng một pipeline học sâu thu gọn cho ý tưởng trên. Thay vì xử lý trực tiếp toàn bộ chuỗi frame bằng mô hình lớn, mỗi video ngắn được nén thành một ảnh chuyển động. Ảnh này sau đó được phân loại bởi một mạng Convolutional Neural Network (CNN) tự cài đặt bằng NumPy.
+
+\section{Phát biểu bài toán}
+
+Đầu vào của hệ thống là một video ngắn chứa đúng một cử chỉ. Đầu ra là một trong bốn nhãn:
+
+\begin{itemize}
+    \item \textbf{idle}: không có chuyển động chủ đích rõ ràng;
+    \item \textbf{left}: hai tay di chuyển từ vùng trung tâm sang trái;
+    \item \textbf{right}: hai tay di chuyển từ vùng trung tâm sang phải;
+    \item \textbf{clap}: hai tay di chuyển vào nhau để tạo động tác vỗ tay.
+\end{itemize}
+
+Về mặt học máy, đây là bài toán phân loại đa lớp có giám sát. Gọi video đầu vào là $V$ và nhãn thật là $y \in \{0,1,2,3\}$. Hệ thống cần học hàm:
+
+\[
+f(V;\theta) \rightarrow \hat{y}
+\]
+
+trong đó $\theta$ là tập tham số học được và $\hat{y}$ là nhãn dự đoán.
+
+\section{Mục tiêu}
+
+Mục tiêu của đề tài không chỉ là đạt độ chính xác tốt mà còn xây dựng đầy đủ các bước của một bài toán học sâu:
+
+\begin{enumerate}
+    \item Thu thập và tổ chức bộ dữ liệu video có nhãn.
+    \item Tiền xử lý video bằng MOG2 để tạo ảnh chuyển động.
+    \item Cài đặt thủ công các lớp Conv2D, ReLU, MaxPool2D, Flatten và Dense bằng NumPy.
+    \item Cài đặt forward propagation, cross entropy, backward propagation và mini-batch gradient descent.
+    \item Chạy lại nhiều cấu hình tăng cường dữ liệu trên cùng một phép chia train/test.
+    \item Đánh giá bằng accuracy, confusion matrix, precision, recall và F1-score.
+    \item Kiểm tra định tính trên các video không nhãn chưa dùng để huấn luyện.
+\end{enumerate}
+
+\section{Phạm vi}
+
+Trong phạm vi báo cáo, hệ thống tập trung vào nhận diện offline trên video ngắn và bốn cử chỉ cơ bản. Việc ánh xạ nhãn sang âm thanh, xử lý streaming realtime, mở rộng sang nhiều người dùng và đánh giá trong nhiều điều kiện môi trường được xem là hướng phát triển tiếp theo.
+
+\section{Đóng góp chính}
+
+\begin{itemize}
+    \item Xây dựng bộ dữ liệu tự thu gồm 511 video thuộc bốn lớp gần cân bằng.
+    \item Thiết kế biểu diễn motion image kích thước $32 \times 32$, giảm dữ liệu chuỗi thành tensor nhỏ gọn.
+    \item Cài đặt mạng CNN từ đầu bằng NumPy, không dùng framework deep learning cho phần huấn luyện.
+    \item Xây dựng quy trình thí nghiệm có thể tái lập bằng script, seed cố định và checkpoint tốt nhất.
+    \item Sinh tự động các biểu đồ báo cáo từ kết quả chạy thật thay vì sử dụng hình placeholder.
+\end{itemize}
+
+\section{Cấu trúc báo cáo}
+
+Chương 2 phân tích bài toán và yêu cầu hệ thống. Chương 3 trình bày cơ sở lý thuyết. Chương 4 mô tả dữ liệu và tiền xử lý. Chương 5 trình bày phương pháp đề xuất. Chương 6 mô tả cài đặt và khả năng tái lập. Chương 7 phân tích kết quả thực nghiệm. Chương 8 thảo luận chuyên sâu. Chương 9 tổng kết hạn chế và hướng phát triển.

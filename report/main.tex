@@ -1,0 +1,145 @@
+\documentclass[12pt,a4paper]{report}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T5]{fontenc}
+\usepackage[vietnamese]{babel}
+\usepackage{mathptmx}
+\usepackage{amsmath, amssymb, amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{geometry}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{listings}
+\usepackage{setspace}
+\usepackage{longtable}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{indentfirst}
+\usepackage{titlesec}
+\usepackage{microtype}
+
+\geometry{left=3cm,right=2.2cm,top=2.5cm,bottom=2.5cm}
+\onehalfspacing
+\setlength{\parindent}{1.27cm}
+\setlength{\parskip}{0pt}
+\setlist{topsep=3pt,itemsep=1pt,parsep=0pt,partopsep=0pt}
+\captionsetup{
+    font=small,
+    labelfont=bf,
+    justification=centering
+}
+\titleformat{\chapter}[display]
+    {\normalfont\bfseries\centering}
+    {\large CHƯƠNG \thechapter}
+    {0.4em}
+    {\Large\MakeUppercase}
+\titlespacing*{\chapter}{0pt}{-18pt}{18pt}
+\titleformat{\section}
+    {\normalfont\large\bfseries}
+    {\thesection}
+    {0.7em}
+    {}
+\titlespacing*{\section}{0pt}{12pt}{6pt}
+\titleformat{\subsection}
+    {\normalfont\normalsize\bfseries}
+    {\thesubsection}
+    {0.7em}
+    {}
+\titlespacing*{\subsection}{0pt}{9pt}{4pt}
+\setlength{\headheight}{15pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small SANUXIBEAT}
+\fancyhead[R]{\small Báo cáo đồ án học sâu}
+\fancyfoot[C]{\thepage}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    citecolor=blue,
+    urlcolor=blue
+}
+
+\lstset{
+    basicstyle=\ttfamily\footnotesize,
+    breaklines=true,
+    frame=single,
+    numbers=left,
+    numberstyle=\tiny,
+    keywordstyle=\color{blue},
+    commentstyle=\color{gray},
+    stringstyle=\color{teal}
+}
+
+\begin{document}
+
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+    \centering
+    {\large \textbf{TRƯỜNG ĐẠI HỌC ........................................}}\\[0.2cm]
+    {\large \textbf{KHOA ........................................................}}\\[1.6cm]
+    {\Large \textbf{BÁO CÁO ĐỒ ÁN MÔN HỌC}}\\[0.4cm]
+    {\large \textbf{FUNDAMENTALS OF DEEP LEARNING}}\\[1.5cm]
+    {\Huge \textbf{SANUXIBEAT}}\\[0.5cm]
+    {\Large \textbf{Nhận diện cử chỉ tay từ video bằng MOG2}}\\[0.2cm]
+    {\Large \textbf{và mạng CNN tự cài đặt bằng NumPy}}\\[1.5cm]
+
+    \begin{tabular}{ll}
+    \textbf{Sinh viên thực hiện:} & ........................................................ \\
+    \textbf{Mã số sinh viên:} & ........................................................ \\
+    \textbf{Lớp:} & ........................................................ \\
+    \textbf{Giảng viên hướng dẫn:} & ........................................................ \\
+    \end{tabular}
+    \vfill
+    {\large ........................................, \the\year}
+\end{titlepage}
+
+\hypersetup{pageanchor=true}
+\pagenumbering{roman}
+\input{frontmatter/acknowledgements}
+\input{frontmatter/abstract_vi}
+\input{frontmatter/abstract_en}
+\input{frontmatter/abbreviations}
+\tableofcontents
+\listoffigures
+\listoftables
+\clearpage
+\pagenumbering{arabic}
+
+\input{chapters/01_introduction}
+\input{chapters/02_problem_analysis}
+\input{chapters/02_related_knowledge}
+\input{chapters/03_dataset}
+\input{chapters/04_methodology}
+\input{chapters/05_implementation}
+\input{chapters/06_experiments}
+\input{chapters/07_discussion}
+\input{chapters/07_conclusion}
+
+\begin{thebibliography}{99}
+\bibitem{mog2}
+Z. Zivkovic, ``Improved adaptive Gaussian mixture model for background subtraction,'' International Conference Pattern Recognition, 2004.
+
+\bibitem{cnn}
+Y. LeCun, L. Bottou, Y. Bengio, and P. Haffner, ``Gradient-based learning applied to document recognition,'' Proceedings of the IEEE, 1998.
+
+\bibitem{opencv}
+OpenCV Documentation, Background Subtraction Methods, \url{https://docs.opencv.org/}
+
+\bibitem{he}
+K. He, X. Zhang, S. Ren, and J. Sun, ``Delving deep into rectifiers: Surpassing human-level performance on ImageNet classification,'' ICCV, 2015.
+
+\bibitem{goodfellow}
+I. Goodfellow, Y. Bengio, and A. Courville, \textit{Deep Learning}. MIT Press, 2016.
+
+\bibitem{srivastava}
+N. Srivastava et al., ``Dropout: A simple way to prevent neural networks from overfitting,'' Journal of Machine Learning Research, 2014.
+\end{thebibliography}
+
+\end{document}

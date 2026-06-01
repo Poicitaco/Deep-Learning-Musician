@@ -1,0 +1,57 @@
+@startuml
+title Sanuxibeat: Sơ đồ luồng xử lý tổng thể
+
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam linetype ortho
+skinparam defaultFontName Arial
+skinparam defaultFontSize 16
+skinparam defaultTextAlignment center
+skinparam ArrowColor #303030
+skinparam ArrowThickness 1.4
+skinparam rectangle {
+  BackgroundColor white
+  BorderColor #303030
+  FontColor #202020
+  RoundCorner 0
+}
+skinparam database {
+  BackgroundColor white
+  BorderColor #303030
+  FontColor #202020
+}
+skinparam note {
+  BackgroundColor white
+  BorderColor #303030
+  FontColor #202020
+}
+
+database "Bộ dữ liệu video\ncử chỉ" as dataset
+
+rectangle "Video đầu vào" as input
+rectangle "Tiền xử lý" as preprocessing
+rectangle "Trích xuất chuyển động" as extraction
+rectangle "Phân loại bằng CNN" as classification
+rectangle "Đánh giá\nhiệu năng" as evaluation
+rectangle "Cử chỉ dự đoán" as prediction
+
+rectangle "Cắt vùng thân trên\nĐổi kích thước khung hình về 32 x 32\nChuyển sang ảnh xám" as preprocess_steps
+rectangle "Mặt nạ tiền cảnh MOG2\nLọc hình thái học\nTích lũy có trọng số" as motion_steps
+rectangle "Conv2D + ReLU\nMaxPool2D\nFlatten + Dense + Softmax" as cnn_steps
+rectangle "Độ chính xác\nMa trận nhầm lẫn" as metrics
+rectangle "idle\nleft\nright\nclap" as labels
+
+dataset -right-> input
+input -down-> preprocessing
+preprocessing -down-> extraction
+extraction -down-> classification
+classification -down-> evaluation
+evaluation -down-> prediction
+
+preprocess_steps -left-> preprocessing
+motion_steps -left-> extraction
+cnn_steps -right-> classification
+metrics -right-> evaluation
+labels -right-> prediction
+
+@enduml

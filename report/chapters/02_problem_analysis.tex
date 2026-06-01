@@ -1,0 +1,74 @@
+\chapter{Phân tích bài toán và yêu cầu hệ thống}
+
+\section{Bài toán thực tế}
+
+Sanuxibeat hướng đến một phương thức tương tác âm nhạc không chạm. Thay vì nhấn phím hoặc chạm màn hình, người dùng thực hiện động tác trước camera. Hệ thống cần nhận biết cử chỉ đủ chính xác để kết quả có thể được ánh xạ sang lệnh phát âm thanh trong phiên bản mở rộng.
+
+Bài toán có hai đặc điểm quan trọng. Thứ nhất, video đầu vào chứa thông tin không gian và thời gian, trong khi mạng CNN cơ bản xử lý ảnh tĩnh. Thứ hai, quy mô dữ liệu tự thu còn nhỏ nên mô hình cần gọn và pipeline cần tránh phụ thuộc vào lượng dữ liệu quá lớn.
+
+\section{Các bên liên quan}
+
+\begin{table}[H]
+\centering
+\caption{Các bên liên quan và nhu cầu chính}
+\begin{tabularx}{\textwidth}{p{3.2cm}X}
+\toprule
+\textbf{Đối tượng} & \textbf{Nhu cầu} \\
+\midrule
+Người sử dụng & Thực hiện cử chỉ đơn giản, nhận phản hồi ổn định, không cần thiết bị đeo. \\
+Người phát triển & Có pipeline dễ kiểm thử, tái lập và mở rộng sang realtime. \\
+Người đánh giá đồ án & Có mô tả khoa học, số liệu thực nghiệm, biểu đồ và phân tích giới hạn rõ ràng. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Yêu cầu chức năng}
+
+\begin{table}[H]
+\centering
+\caption{Yêu cầu chức năng của phiên bản hiện tại}
+\begin{tabularx}{\textwidth}{p{1.4cm}p{4cm}X}
+\toprule
+\textbf{Mã} & \textbf{Yêu cầu} & \textbf{Mô tả} \\
+\midrule
+FR-01 & Thu thập video & Ghi và lưu video ngắn theo từng nhãn cử chỉ. \\
+FR-02 & Tiền xử lý & Chuyển mỗi video thành một motion image chuẩn hóa. \\
+FR-03 & Huấn luyện & Huấn luyện CNN bằng mini-batch gradient descent. \\
+FR-04 & Lưu mô hình & Lưu checkpoint tốt nhất và metric dưới dạng tệp. \\
+FR-05 & Dự đoán & Nhận một video hoặc thư mục video mới và trả về nhãn cùng confidence. \\
+FR-06 & Báo cáo & Sinh biểu đồ định lượng trực tiếp từ metric chạy thật. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Yêu cầu phi chức năng}
+
+\begin{table}[H]
+\centering
+\caption{Yêu cầu phi chức năng}
+\begin{tabularx}{\textwidth}{p{1.4cm}p{4cm}X}
+\toprule
+\textbf{Mã} & \textbf{Yêu cầu} & \textbf{Diễn giải} \\
+\midrule
+NFR-01 & Dễ tái lập & Các thí nghiệm dùng seed cố định và script dòng lệnh rõ ràng. \\
+NFR-02 & Nhẹ & Mô hình có thể huấn luyện và suy luận trên CPU. \\
+NFR-03 & Dễ kiểm thử & Các layer cơ bản có test shape và backward propagation. \\
+NFR-04 & Dễ mở rộng & Pipeline tách riêng thu thập, tiền xử lý, huấn luyện, dự đoán và sinh biểu đồ. \\
+NFR-05 & Minh bạch & Báo cáo phân biệt rõ kết quả đã đo với các tính năng mới chỉ là hướng phát triển. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Ràng buộc và giả định}
+
+\begin{itemize}
+    \item Camera được giữ tương đối cố định trong quá trình ghi video.
+    \item Một video chỉ chứa một cử chỉ chính.
+    \item Nền và ánh sáng không thay đổi đột ngột trong một video ngắn.
+    \item Phiên bản hiện tại xử lý offline, chưa tuyên bố đáp ứng realtime.
+    \item Dataset tự thu chưa đại diện đầy đủ cho nhiều người dùng và nhiều môi trường.
+\end{itemize}
+
+\section{Tiêu chí thành công}
+
+Trong phạm vi đồ án môn học, hệ thống được xem là đạt mục tiêu khi: pipeline chạy xuyên suốt từ video đến nhãn dự đoán; CNN được cài đặt bằng NumPy; test phần mềm pass; metric được lưu có cấu trúc; biểu đồ được sinh từ kết quả thật; và độ chính xác test đạt mức đủ tốt để chứng minh tính khả thi của hướng tiếp cận.

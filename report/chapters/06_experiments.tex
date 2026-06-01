@@ -1,0 +1,169 @@
+\chapter{Thực nghiệm và đánh giá}
+
+\section{Thiết lập thí nghiệm}
+
+Ba cấu hình dùng cùng dataset, stratified split, seed và siêu tham số. Điểm khác biệt duy nhất là phạm vi augmentation.
+
+\begin{table}[H]
+\centering
+\caption{Thiết lập huấn luyện}
+\begin{tabular}{lc}
+\toprule
+\textbf{Tham số} & \textbf{Giá trị} \\
+\midrule
+Input size & $1 \times 32 \times 32$ \\
+Train samples & 410 \\
+Test samples & 101 \\
+Batch size & 32 \\
+Learning rate & 0.003 \\
+Epochs & 80 \\
+Optimizer & Mini-batch gradient descent \\
+Loss & Cross entropy \\
+Gradient clipping & $[-5,5]$ \\
+Random seed & 42 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{So sánh augmentation}
+
+\begin{table}[H]
+\centering
+\caption{So sánh ba chiến lược augmentation sau khi chạy lại}
+\label{tab:augmentation_comparison}
+\begin{tabular}{lrr}
+\toprule
+\textbf{Cấu hình} & \textbf{Best epoch} & \textbf{Best test accuracy} \\
+\midrule
+Không augmentation & 58 & 93.07\% \\
+Chỉ augmentation lớp left & 57 & 92.08\% \\
+Augmentation toàn bộ train set & 33 & 93.07\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.83\textwidth]{figures/augmentation_comparison.png}
+\caption{So sánh best test accuracy giữa các chiến lược augmentation.}
+\label{fig:augmentation_comparison}
+\end{figure}
+
+Baseline và augmentation toàn bộ cùng đạt 93.07\%. Tuy nhiên, cấu hình augmentation toàn bộ đạt mức tốt nhất sớm hơn, tại epoch 33 thay vì epoch 58. Kết quả cho thấy nhiễu nhẹ không làm suy giảm khả năng phân loại và có thể giúp mô hình đạt checkpoint tốt sớm hơn. Cấu hình augmentation riêng lớp \textit{left} không cải thiện kết quả tổng thể.
+
+\section{Learning curves của mô hình chính}
+
+Báo cáo chọn cấu hình augmentation toàn bộ train set làm mô hình chính. Loss giảm từ khoảng 1.29 xuống 0.36 sau 80 epoch. Train accuracy và test accuracy tăng nhanh trong giai đoạn đầu, sau đó ổn định quanh 90--93\%.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{figures/training_curves.png}
+\caption{Training loss và accuracy theo epoch của cấu hình augmentation toàn bộ.}
+\label{fig:training_curves}
+\end{figure}
+
+Khoảng cách giữa train accuracy và test accuracy nhỏ. Đây là dấu hiệu mô hình chưa bị overfitting nghiêm trọng trên split hiện tại. Tuy vậy, do dữ liệu được thu trong bối cảnh tương đối đồng nhất, kết luận về khả năng tổng quát hóa sang môi trường mới vẫn cần thêm thí nghiệm.
+
+\section{Confusion matrix}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\textwidth]{figures/confusion_matrix.png}
+\caption{Confusion matrix của mô hình chính trên 101 mẫu test.}
+\label{fig:confusion_matrix}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Confusion matrix dạng bảng}
+\begin{tabular}{lrrrr}
+\toprule
+\textbf{True / Pred} & \textbf{idle} & \textbf{left} & \textbf{right} & \textbf{clap} \\
+\midrule
+idle & 22 & 1 & 0 & 2 \\
+left & 3 & 23 & 0 & 0 \\
+right & 1 & 0 & 24 & 0 \\
+clap & 0 & 0 & 0 & 25 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Mô hình dự đoán đúng 94 trên 101 mẫu, tương ứng accuracy 93.07\%. Lớp \textit{clap} đạt recall 100\%. Các nhầm lẫn chủ yếu liên quan đến \textit{idle}: ba mẫu \textit{left} và một mẫu \textit{right} bị dự đoán thành \textit{idle}; hai mẫu \textit{idle} bị dự đoán thành \textit{clap}.
+
+\section{Precision, recall và F1-score}
+
+\begin{table}[H]
+\centering
+\caption{Chỉ số theo từng lớp}
+\label{tab:class_metrics}
+\begin{tabular}{lrrr}
+\toprule
+\textbf{Lớp} & \textbf{Precision} & \textbf{Recall} & \textbf{F1-score} \\
+\midrule
+idle & 84.62\% & 88.00\% & 86.27\% \\
+left & 95.83\% & 88.46\% & 92.00\% \\
+right & 100.00\% & 96.00\% & 97.96\% \\
+clap & 92.59\% & 100.00\% & 96.15\% \\
+\midrule
+\textbf{Macro average} & \textbf{93.26\%} & \textbf{93.12\%} & \textbf{93.10\%} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/per_class_metrics.png}
+\caption{Precision, recall và F1-score theo lớp.}
+\label{fig:per_class_metrics}
+\end{figure}
+
+\section{Cách diễn giải các chỉ số}
+
+Accuracy cho biết tỷ lệ dự đoán đúng trên toàn bộ tập test, nhưng không phản ánh đầy đủ chất lượng của từng lớp. Vì vậy, báo cáo sử dụng thêm precision, recall và F1-score:
+
+\begin{itemize}
+    \item \textbf{Precision} của một lớp đo mức độ đáng tin cậy khi mô hình dự đoán lớp đó. Precision cao nghĩa là số mẫu bị gán nhầm vào lớp đang xét thấp.
+    \item \textbf{Recall} của một lớp đo khả năng tìm đủ các mẫu thật sự thuộc lớp đó. Recall cao nghĩa là mô hình bỏ sót ít mẫu của lớp đang xét.
+    \item \textbf{F1-score} là trung bình điều hòa của precision và recall. Chỉ số này chỉ cao khi cả hai đại lượng đều tốt, do đó phù hợp để đánh giá cân bằng.
+\end{itemize}
+
+Ví dụ, precision của lớp \textit{right} đạt 100\%. Điều này có nghĩa: trong tập test hiện tại, mọi mẫu được mô hình dự đoán là \textit{right} đều đúng. Tuy nhiên, recall của lớp này là 96\%, vì vẫn có một mẫu \textit{right} thật bị dự đoán thành \textit{idle}. Ngược lại, recall của lớp \textit{clap} đạt 100\%, nghĩa là mô hình tìm đúng toàn bộ 25 mẫu \textit{clap} thật trong tập test; precision của lớp này chỉ là 92.59\% vì có hai mẫu \textit{idle} bị gán nhầm thành \textit{clap}.
+
+Một chỉ số đạt 100\% là tín hiệu tích cực trên tập test đang xét, nhưng chưa đủ để kết luận mô hình hoàn hảo. Tập test hiện chỉ có khoảng 25 mẫu cho mỗi lớp và chủ yếu được thu trong điều kiện tương đối đồng nhất. Để đánh giá chắc chắn hơn, cần mở rộng dữ liệu, tách theo người dùng hoặc phiên quay và kiểm tra trên bối cảnh mới.
+
+\section{Phân tích lỗi}
+
+Lớp \textit{idle} có F1-score thấp nhất. Nguyên nhân hợp lý là \textit{idle} không phải trạng thái hoàn toàn tĩnh: chuyển động nhỏ của tay, cơ thể hoặc nhiễu MOG2 vẫn tạo vùng sáng. Ngược lại, một cử chỉ \textit{left}/\textit{right} thực hiện quá nhẹ có thể tạo motion image gần giống \textit{idle}.
+
+Lớp \textit{right} và \textit{clap} dễ nhận diện hơn. \textit{right} có pattern hướng ổn định, còn \textit{clap} có chuyển động tập trung vào vùng giữa. Không có mẫu \textit{left} nào bị nhầm sang \textit{right} và ngược lại, cho thấy biểu diễn motion image vẫn giữ được thông tin hướng cần thiết.
+
+\section{Kiểm tra định tính trên video không nhãn}
+
+Sau huấn luyện, checkpoint chính được chạy trên 5 video trong \texttt{dataset/unlabeled}. Các video này không có nhãn ground truth nên kết quả dưới đây chỉ là kiểm tra định tính, không được cộng vào accuracy.
+
+\begin{table}[H]
+\centering
+\caption{Dự đoán trên video không nhãn}
+\begin{tabular}{lrr}
+\toprule
+\textbf{Video} & \textbf{Nhãn dự đoán} & \textbf{Confidence} \\
+\midrule
+sample\_0001.mp4 & left & 0.909 \\
+sample\_0002.mp4 & idle & 0.748 \\
+sample\_0003.mp4 & left & 0.575 \\
+sample\_0004.mp4 & right & 0.940 \\
+sample\_0005.mp4 & clap & 0.748 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\texttt{sample\_0003.mp4} có confidence thấp nhất, 0.575. Đây là mẫu phù hợp để kiểm tra thủ công đầu tiên khi phân tích các tình huống khó.
+
+\section{Giới hạn của đánh giá}
+
+\begin{itemize}
+    \item Split hiện tại là theo video, chưa tách theo người quay hoặc phiên quay.
+    \item Tập test có 101 mẫu, đủ cho đánh giá ban đầu nhưng chưa đủ để khẳng định độ bền trong thực tế.
+    \item Các video chủ yếu có nền và góc camera tương đối giống nhau.
+    \item Chưa đo latency realtime và chưa đánh giá ảnh hưởng của ánh sáng thay đổi mạnh.
+\end{itemize}

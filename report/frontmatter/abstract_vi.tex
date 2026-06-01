@@ -1,0 +1,10 @@
+\chapter*{Tóm tắt}
+\addcontentsline{toc}{chapter}{Tóm tắt}
+
+Báo cáo trình bày Sanuxibeat, một hệ thống nhận diện cử chỉ tay từ video ngắn hướng đến ứng dụng nhạc cụ ảo không chạm. Bài toán được giới hạn ở bốn lớp cử chỉ: \textit{idle}, \textit{left}, \textit{right} và \textit{clap}. Mỗi video được tiền xử lý bằng phương pháp tách nền MOG2, lọc hình thái học và tích lũy vùng chuyển động theo thời gian để tạo một motion image kích thước $32 \times 32$.
+
+Trên biểu diễn này, báo cáo xây dựng một mạng CNN nhỏ gồm Conv2D, ReLU, MaxPool2D, Flatten và Dense. Toàn bộ forward propagation, backward propagation, softmax cross entropy và mini-batch gradient descent được cài đặt bằng NumPy. Bộ dữ liệu hiện tại gồm 511 video tự thu, được chia có phân tầng thành 410 mẫu train và 101 mẫu test.
+
+Ba chiến lược augmentation được so sánh trong cùng điều kiện. Khi áp dụng augmentation trên toàn bộ train set, mô hình đạt best test accuracy 93.07\% tại epoch 33 và macro F1-score 93.10\%. Kết quả cho thấy pipeline MOG2 kết hợp CNN nhỏ có thể nhận diện tốt các cử chỉ cơ bản trong bối cảnh camera tương đối ổn định. Báo cáo đồng thời phân tích hạn chế về dữ liệu, quy trình đánh giá và khả năng tổng quát hóa để xác định hướng phát triển thành hệ thống realtime.
+
+\noindent\textbf{Từ khóa:} nhận diện cử chỉ, CNN, NumPy, MOG2, background subtraction, motion image, học sâu.

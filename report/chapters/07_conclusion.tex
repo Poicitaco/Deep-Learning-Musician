@@ -1,0 +1,42 @@
+\chapter{Kết luận và hướng phát triển}
+
+\section{Kết luận}
+
+Báo cáo đã trình bày đầy đủ pipeline Sanuxibeat cho nhận diện cử chỉ tay từ video. Hệ thống dùng MOG2 để chuyển mỗi video thành một motion image $32 \times 32$, sau đó phân loại bằng Simple CNN tự cài đặt với NumPy.
+
+Sau khi chạy lại toàn bộ dự án trên 511 video, cấu hình augmentation toàn bộ train set đạt best test accuracy 93.07\% tại epoch 33. Trên tập test 101 mẫu, mô hình dự đoán đúng 94 mẫu và đạt macro F1-score 93.10\%. Kết quả cho thấy kiến trúc nhỏ 8276 tham số vẫn đủ khả năng học các pattern chuyển động cơ bản khi đầu vào đã được trích xuất hợp lý.
+
+\section{Điểm mạnh}
+
+\begin{itemize}
+    \item Pipeline gọn, dễ hiểu và có thể chạy trên CPU.
+    \item CNN được tự cài đặt, phù hợp mục tiêu học thuật về forward và backward propagation.
+    \item Dữ liệu bốn lớp gần cân bằng.
+    \item Kết quả báo cáo có thể tái sinh bằng script từ metric thực tế.
+    \item Confusion matrix cho thấy mô hình phân biệt tốt hai hướng \textit{left}/\textit{right}.
+\end{itemize}
+
+\section{Hạn chế}
+
+\begin{itemize}
+    \item Motion image nén toàn bộ video thành một ảnh nên mất một phần thứ tự thời gian.
+    \item MOG2 phù hợp nhất với camera cố định và nền tương đối ổn định.
+    \item Dataset chưa đa dạng về người dùng, ánh sáng, quần áo và bối cảnh.
+    \item Việc chọn checkpoint dựa trên test set phù hợp cho bài tập nhỏ nhưng chưa phải quy trình đánh giá chuẩn; hệ thống mở rộng nên có train/validation/test tách biệt.
+    \item Chưa tích hợp phát âm thanh và chưa đo hiệu năng realtime.
+\end{itemize}
+
+\section{Hướng phát triển}
+
+\begin{enumerate}
+    \item Bổ sung validation set và đánh giá nhiều seed hoặc cross-validation.
+    \item Thu dữ liệu từ nhiều người dùng, nhiều nền và nhiều điều kiện ánh sáng.
+    \item Truy vết các mẫu dự đoán sai thông qua \texttt{paths.txt} để cải thiện quy trình thu thập.
+    \item Biểu diễn video bằng nhiều motion image theo các đoạn đầu--giữa--cuối hoặc dùng mô hình theo chuỗi.
+    \item Chạy inference realtime từ webcam, làm mượt dự đoán theo thời gian và đo latency.
+    \item Ánh xạ nhãn sang âm thanh để hoàn thiện nhạc cụ ảo không chạm.
+\end{enumerate}
+
+\section{Tổng kết}
+
+Sanuxibeat là một baseline học sâu nhỏ nhưng hoàn chỉnh: có dữ liệu tự thu, tiền xử lý video, CNN tự cài, kiểm thử, huấn luyện, checkpoint, metric, biểu đồ và inference trên video mới. Đây là nền tảng phù hợp để mở rộng thành hệ thống tương tác âm nhạc realtime trong giai đoạn tiếp theo.

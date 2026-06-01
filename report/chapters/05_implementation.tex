@@ -1,0 +1,115 @@
+\chapter{Cài đặt và khả năng tái lập}
+
+\section{Cấu trúc mã nguồn}
+
+\begin{lstlisting}
+scripts/
+  collect_data.py
+  preprocess_data.py
+  train_cnn_numpy.py
+  train_simple_cnn_numpy.py
+  predict_gesture.py
+  generate_report_figures.py
+tests/
+  test_cnn_numpy.py
+dataset/
+  raw_videos/
+  processed/
+  unlabeled/
+models/
+  rerun_none/
+  rerun_left_aug/
+  rerun_all_aug/
+report/
+  figures/
+  chapters/
+\end{lstlisting}
+
+\section{Thu thập dữ liệu}
+
+Script \texttt{collect\_data.py} ghi video theo từng lớp và lưu vào thư mục \path{dataset/raw_videos/<label>/}. Chế độ \texttt{--unlabeled} dùng để ghi video kiểm tra không nhãn sau huấn luyện.
+
+\section{Tiền xử lý}
+
+Script \texttt{preprocess\_data.py} đọc toàn bộ video có nhãn và lưu:
+
+\begin{lstlisting}
+dataset/processed/X_motion.npy
+dataset/processed/y.npy
+dataset/processed/labels.json
+dataset/processed/paths.txt
+\end{lstlisting}
+
+\texttt{paths.txt} giữ liên kết giữa tensor và video nguồn, hữu ích khi cần truy vết mẫu dự đoán sai.
+
+\section{Cài đặt CNN bằng NumPy}
+
+Các lớp mạng được định nghĩa trong \texttt{train\_cnn\_numpy.py}. Mỗi lớp có hàm \texttt{forward}; lớp có gradient còn có hàm \texttt{backward}. Các lớp có trọng số trả về cặp tham số/gradient thông qua \texttt{params\_and\_grads}.
+
+Script \texttt{train\_simple\_cnn\_numpy.py} định nghĩa Simple CNN, augmentation, vòng lặp mini-batch, lưu checkpoint và xuất lịch sử huấn luyện dưới dạng JSON.
+
+\clearpage
+\begin{figure}[H]
+\centering
+\fbox{%
+    \includegraphics[
+        width=0.90\textwidth,
+        height=0.84\textheight,
+        keepaspectratio
+    ]{figures/cnn_training.png}%
+}
+\caption{Flow diagram huấn luyện Simple CNN.}
+\label{fig:cnn_training_flow}
+\end{figure}
+\clearpage
+
+\section{Các lệnh tái lập thí nghiệm}
+
+\begin{lstlisting}[language=bash]
+python scripts/preprocess_data.py
+python tests/test_cnn_numpy.py
+
+python scripts/train_simple_cnn_numpy.py --epochs 80 --lr 0.003 \
+  --augment none --out-dir models/rerun_none
+
+python scripts/train_simple_cnn_numpy.py --epochs 80 --lr 0.003 \
+  --augment left --out-dir models/rerun_left_aug
+
+python scripts/train_simple_cnn_numpy.py --epochs 80 --lr 0.003 \
+  --augment all --out-dir models/rerun_all_aug
+
+python scripts/generate_report_figures.py
+python scripts/predict_gesture.py --dir dataset/unlabeled
+\end{lstlisting}
+
+\section{Kiểm thử}
+
+File \texttt{tests/test\_cnn\_numpy.py} kiểm tra:
+
+\begin{itemize}
+    \item Shape đầu ra của Simple CNN.
+    \item Shape gradient của các layer.
+    \item Backward của MaxPool2D truyền gradient về vị trí max.
+    \item Augmentation giữ nguyên shape và khoảng giá trị $[0,1]$.
+\end{itemize}
+
+Trong lần chạy lại cho báo cáo, toàn bộ test đều pass.
+
+\section{Sinh biểu đồ tự động}
+
+Script \texttt{generate\_report\_figures.py} đọc JSON metric và dataset để tạo ảnh PNG bằng OpenCV. Nhờ đó, biểu đồ trong báo cáo gắn trực tiếp với kết quả chạy hiện tại và có thể tái sinh khi dữ liệu thay đổi.
+
+\section{Dự đoán video mới}
+
+Script \texttt{predict\_gesture.py} tải checkpoint tại
+\path{models/rerun_all_aug/simple_cnn_numpy_model.npz}, áp dụng đúng pipeline MOG2 và in nhãn cùng xác suất từng lớp.
+
+\section{Mã nguồn và bộ dữ liệu công khai}
+
+Toàn bộ mã nguồn, notebook, báo cáo và bộ dữ liệu video được lưu trữ tại GitHub:
+
+\begin{center}
+\url{https://github.com/Poicitaco/Deep-Learning-Musician}
+\end{center}
+
+Repository bao gồm các script thu thập dữ liệu, tiền xử lý, huấn luyện CNN bằng NumPy, dự đoán video mới, kiểm thử layer và sinh biểu đồ báo cáo. Bộ dữ liệu video gốc được tổ chức theo bốn thư mục nhãn trong \path{dataset/raw_videos/}. Nhờ đó, người đánh giá có thể kiểm tra mã nguồn và tái lập pipeline từ dữ liệu ban đầu.

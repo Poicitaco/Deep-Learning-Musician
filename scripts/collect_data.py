@@ -5,6 +5,8 @@ from pathlib import Path
 import cv2
 
 
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+
 LABEL_KEYS = {
     ord("0"): "idle",
     ord("1"): "left",
@@ -32,7 +34,8 @@ def create_dataset_dirs(output_root: Path):
     # Created early so later preprocessing/training scripts have stable targets.
     dataset_root = output_root.parent
     (dataset_root / "processed").mkdir(parents=True, exist_ok=True)
-    Path("models").mkdir(parents=True, exist_ok=True)
+    (dataset_root / "unlabeled").mkdir(parents=True, exist_ok=True)
+    (PROJECT_ROOT / "models").mkdir(parents=True, exist_ok=True)
 
 
 def open_camera(camera_index, backend_name, width, height, fps):
@@ -197,6 +200,21 @@ def next_index(label_dir: Path, label: str) -> int:
     return max_idx + 1
 
 
+def next_unlabeled_index(output_dir: Path) -> int:
+    existing = sorted(output_dir.glob("sample_*.mp4"))
+    if not existing:
+        return 1
+
+    max_idx = 0
+    for path in existing:
+        try:
+            idx = int(path.stem.split("_")[-1])
+        except ValueError:
+            continue
+        max_idx = max(max_idx, idx)
+    return max_idx + 1
+
+
 def draw_collection_guides(frame, left_ratio, right_ratio, center_ratio):
     h, w = frame.shape[:2]
     left_x = int(w * left_ratio)
@@ -238,15 +256,16 @@ def draw_collection_guides(frame, left_ratio, right_ratio, center_ratio):
     )
 
 
-def draw_hud(frame, status, sample_counts, duration, left_ratio, right_ratio, center_ratio):
+def draw_hud(frame, status, sample_counts, duration, left_ratio, right_ratio, center_ratio, unlabeled_mode=False):
     h, w = frame.shape[:2]
 
     draw_collection_guides(frame, left_ratio, right_ratio, center_ratio)
 
     cv2.rectangle(frame, (0, 0), (w, 130), (0, 0, 0), -1)
+    controls_text = "SPACE: record unlabeled test video | q: quit" if unlabeled_mode else "0: idle | 1: left | 2: right | 3: clap | q: quit"
     cv2.putText(
         frame,
-        "0: idle | 1: left | 2: right | 3: clap | q: quit",
+        controls_text,
         (20, 35),
         cv2.FONT_HERSHEY_SIMPLEX,
         0.75,
@@ -262,15 +281,8 @@ def draw_hud(frame, status, sample_counts, duration, left_ratio, right_ratio, ce
         (200, 220, 255),
         2,
     )
-    cv2.putText(
-        frame,
-        " | ".join(f"{label}: {count}" for label, count in sample_counts.items()),
-        (20, 105),
-        cv2.FONT_HERSHEY_SIMPLEX,
-        0.65,
-        (200, 255, 200),
-        2,
-    )
+    counts_text = f"unlabeled: {sample_counts['unlabeled']}" if unlabeled_mode else " | ".join(f"{label}: {count}" for label, count in sample_counts.items())
+    cv2.putText(frame, counts_text, (20, 105), cv2.FONT_HERSHEY_SIMPLEX, 0.65, (200, 255, 200), 2)
 
     if status:
         cv2.rectangle(frame, (0, h - 70), (w, h), (0, 0, 0), -1)
@@ -308,7 +320,7 @@ def countdown(cap, label, seconds, left_ratio, right_ratio, center_ratio):
             (0, 255, 255),
             3,
         )
-        cv2.imshow("AirBeat Data Collector", frame)
+        cv2.imshow("Sanuxibeat Data Collector", frame)
         if cv2.waitKey(1) & 0xFF == ord("q"):
             return False
 
@@ -342,7 +354,7 @@ def record_sample(cap, output_path, label, duration, fps, frame_size, left_ratio
             (0, 0, 255),
             3,
         )
-        cv2.imshow("AirBeat Data Collector", preview)
+        cv2.imshow("Sanuxibeat Data Collector", preview)
         if cv2.waitKey(1) & 0xFF == ord("q"):
             writer.release()
             return False
@@ -352,8 +364,14 @@ def record_sample(cap, output_path, label, duration, fps, frame_size, left_ratio
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Collect short gesture videos for AirBeat Mini.")
-    parser.add_argument("--out", default="dataset/raw_videos", help="Output dataset directory.")
+    parser = argparse.ArgumentParser(description="Collect short gesture videos for Sanuxibeat.")
+    parser.add_argument("--out", default=str(PROJECT_ROOT / "dataset" / "raw_videos"), help="Output dataset directory.")
+    parser.add_argument(
+        "--unlabeled",
+        action="store_true",
+        help="Record unlabeled test videos to dataset/unlabeled. Press SPACE to save each sample.",
+    )
+    parser.add_argument("--unlabeled-out", default=str(PROJECT_ROOT / "dataset" / "unlabeled"), help="Output directory for unlabeled test videos.")
     parser.add_argument(
         "--camera",
         type=int,
@@ -390,6 +408,8 @@ def main():
 
     output_root = Path(args.out)
     create_dataset_dirs(output_root)
+    unlabeled_root = Path(args.unlabeled_out)
+    unlabeled_root.mkdir(parents=True, exist_ok=True)
 
     if args.init_only:
         print(f"Created dataset folders under: {output_root}")
@@ -415,10 +435,13 @@ def main():
     if args.backend == "auto":
         args.backend = "any"
 
-    sample_counts = {
-        label: len(list((output_root / label).glob(f"{label}_*.mp4")))
-        for label in LABELS
-    }
+    if args.unlabeled:
+        sample_counts = {"unlabeled": len(list(unlabeled_root.glob("sample_*.mp4")))}
+    else:
+        sample_counts = {
+            label: len(list((output_root / label).glob(f"{label}_*.mp4")))
+            for label in LABELS
+        }
 
     cap = open_camera(args.camera, args.backend, args.width, args.height, args.fps)
     if cap is None:
@@ -444,7 +467,7 @@ def main():
 
     status = (
         f"Camera {args.camera} ({args.backend}) {actual_width}x{actual_height}. "
-        "Put hands in start position, then press a class key."
+        + ("Press SPACE to record unlabeled test videos." if args.unlabeled else "Put hands in start position, then press a class key.")
     )
 
     try:
@@ -461,12 +484,38 @@ def main():
                 args.left_target,
                 args.right_target,
                 args.center_width,
+                args.unlabeled,
             )
-            cv2.imshow("AirBeat Data Collector", frame)
+            cv2.imshow("Sanuxibeat Data Collector", frame)
             key = cv2.waitKey(1) & 0xFF
 
             if key == ord("q"):
                 break
+
+            if args.unlabeled and key == 32:
+                idx = next_unlabeled_index(unlabeled_root)
+                output_path = unlabeled_root / f"sample_{idx:04d}.mp4"
+
+                if not countdown(cap, "unlabeled", args.countdown, args.left_target, args.right_target, args.center_width):
+                    break
+
+                ok = record_sample(
+                    cap,
+                    output_path,
+                    "unlabeled",
+                    args.duration,
+                    args.fps,
+                    frame_size,
+                    args.left_target,
+                    args.right_target,
+                    args.center_width,
+                )
+                if not ok:
+                    break
+
+                sample_counts["unlabeled"] += 1
+                status = f"Saved {output_path}"
+                continue
 
             if key in LABEL_KEYS:
                 label = LABEL_KEYS[key]

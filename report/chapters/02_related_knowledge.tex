@@ -1,0 +1,131 @@
+\chapter{Cơ sở lý thuyết}
+
+\section{Học có giám sát cho phân loại đa lớp}
+
+Trong học có giám sát, mỗi mẫu đầu vào đi kèm một nhãn đúng. Với $C=4$ lớp, mô hình sinh vector logits $z \in \mathbb{R}^{C}$. Softmax chuyển logits thành phân phối xác suất:
+
+\[
+\hat{y}_i = \frac{e^{z_i}}{\sum_{j=1}^{C} e^{z_j}}
+\]
+
+Nhãn dự đoán là lớp có xác suất lớn nhất:
+
+\[
+\hat{c} = \arg\max_i \hat{y}_i
+\]
+
+\section{Biểu diễn video bằng ảnh chuyển động}
+
+Video là chuỗi $T$ frame liên tiếp. Xử lý trực tiếp chuỗi frame có thể giữ nhiều thông tin thời gian nhưng làm tăng độ phức tạp mô hình. Trong đề tài này, video được nén thành một \textit{motion image}. Gọi $M_t(x,y)$ là mask chuyển động nhị phân tại frame $t$:
+
+\[
+M_t(x,y) =
+\begin{cases}
+1, & \text{nếu pixel } (x,y) \text{ thuộc vùng chuyển động},\\
+0, & \text{ngược lại}.
+\end{cases}
+\]
+
+Ảnh chuyển động tổng hợp được tính:
+
+\[
+I(x,y) = \frac{1}{Z} \sum_{t=1}^{T} w_t M_t(x,y)
+\]
+
+Trong đó $w_t$ tăng nhẹ theo thời gian và $Z$ chuẩn hóa giá trị cực đại về 1. Trọng số frame muộn lớn hơn vì các frame đầu chủ yếu giúp mô hình MOG2 khởi tạo nền.
+
+\section{Background Subtraction MOG2}
+
+MOG2 là phương pháp tách tiền cảnh khỏi nền phù hợp với camera cố định \cite{mog2,opencv}. Mỗi pixel được mô hình hóa bằng hỗn hợp các phân phối Gaussian:
+
+\[
+P(X_t) = \sum_{k=1}^{K} \omega_{k,t}
+\mathcal{N}(X_t; \mu_{k,t}, \Sigma_{k,t})
+\]
+
+Với mỗi pixel, nếu giá trị quan sát hiện tại không phù hợp với mô hình nền, pixel được xem là foreground. Trong bài toán này, foreground chủ yếu tương ứng với tay và vùng cơ thể đang chuyển động. Sau MOG2, phép mở và đóng hình thái học được dùng để loại nhiễu nhỏ và nối các vùng foreground gần nhau.
+
+\section{Convolutional Neural Network}
+
+CNN phù hợp với dữ liệu ảnh vì học được đặc trưng cục bộ và chia sẻ trọng số theo không gian \cite{cnn,goodfellow}. Với input $X \in \mathbb{R}^{C \times H \times W}$ và kernel $W \in \mathbb{R}^{F \times C \times K \times K}$:
+
+\[
+Y_f(i,j) = b_f + \sum_{c=1}^{C} \sum_{u=1}^{K} \sum_{v=1}^{K}
+W_{f,c,u,v} X_{c,i+u,j+v}
+\]
+
+\subsection{ReLU}
+
+\[
+\text{ReLU}(x) = \max(0,x)
+\]
+
+ReLU tạo tính phi tuyến. Trong backward propagation, gradient chỉ đi qua vị trí có activation dương.
+
+\subsection{Max pooling}
+
+Max pooling lấy giá trị lớn nhất trong mỗi vùng $2 \times 2$:
+
+\[
+Y(i,j) = \max_{0 \leq u,v < 2} X(2i+u,2j+v)
+\]
+
+Trong backward propagation, gradient được truyền về vị trí đạt cực đại. Nếu có nhiều vị trí cùng cực đại, gradient được chia đều.
+
+\subsection{Dense layer}
+
+Lớp fully-connected thực hiện:
+
+\[
+Z = XW + b
+\]
+
+Dense layer ánh xạ vector đặc trưng sau flatten sang bốn logits tương ứng bốn lớp.
+
+\section{Cross entropy và gradient descent}
+
+Với nhãn thật $y$, cross entropy cho một mẫu là:
+
+\[
+\mathcal{L} = -\log(\hat{y}_y)
+\]
+
+Với batch gồm $N$ mẫu:
+
+\[
+\mathcal{L} = -\frac{1}{N}\sum_{n=1}^{N}\log(\hat{y}_{n,y_n})
+\]
+
+Đạo hàm của softmax kết hợp cross entropy:
+
+\[
+\frac{\partial \mathcal{L}}{\partial z_i} = \hat{y}_i - y_i
+\]
+
+Tham số được cập nhật bằng mini-batch gradient descent:
+
+\[
+\theta \leftarrow \theta - \eta \nabla_{\theta}\mathcal{L}
+\]
+
+\section{Các chỉ số đánh giá}
+
+Accuracy đo tỷ lệ dự đoán đúng:
+
+\[
+\text{Accuracy} = \frac{\text{Số mẫu dự đoán đúng}}{\text{Tổng số mẫu}}
+\]
+
+Với từng lớp, precision, recall và F1-score được tính:
+
+\[
+\text{Precision} = \frac{TP}{TP+FP}, \quad
+\text{Recall} = \frac{TP}{TP+FN}
+\]
+
+\[
+\text{F1} = \frac{2 \cdot \text{Precision} \cdot \text{Recall}}
+{\text{Precision} + \text{Recall}}
+\]
+
+Confusion matrix cung cấp góc nhìn chi tiết hơn accuracy vì cho biết từng kiểu nhầm lẫn giữa nhãn thật và nhãn dự đoán.

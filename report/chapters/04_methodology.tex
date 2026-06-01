@@ -1,0 +1,125 @@
+\chapter{Phương pháp đề xuất}
+
+\section{Tổng quan hệ thống}
+
+Hệ thống gồm bốn khối:
+
+\begin{enumerate}
+    \item Nhận video cử chỉ.
+    \item Trích xuất motion image bằng MOG2.
+    \item Phân loại motion image bằng Simple CNN.
+    \item Trả về nhãn và phân phối xác suất softmax.
+\end{enumerate}
+
+\[
+\text{Video} \rightarrow \text{MOG2 Motion Image}
+\rightarrow \text{Simple CNN} \rightarrow \text{Gesture Label}
+\]
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.68\textwidth]{figures/system_pipeline.png}
+\caption{Flow diagram tổng thể của Sanuxibeat.}
+\label{fig:system_pipeline_flow}
+\end{figure}
+
+\section{Kiến trúc Simple CNN}
+
+Mạng được thiết kế nhỏ để phù hợp với dữ liệu tự thu và thuận tiện khi cài đặt từ đầu bằng NumPy.
+
+\begin{table}[H]
+\centering
+\caption{Kiến trúc Simple CNN}
+\begin{tabular}{llll}
+\toprule
+\textbf{Layer} & \textbf{Output shape} & \textbf{Tham số} & \textbf{Số tham số học} \\
+\midrule
+Input & $1 \times 32 \times 32$ & Motion image & 0 \\
+Conv2D & $8 \times 32 \times 32$ & 8 kernel $3 \times 3$, padding 1 & 80 \\
+ReLU & $8 \times 32 \times 32$ & Hàm kích hoạt & 0 \\
+MaxPool2D & $8 \times 16 \times 16$ & Kernel $2 \times 2$, stride 2 & 0 \\
+Flatten & $2048$ & Vector hóa & 0 \\
+Dense & $4$ & 4 logits & 8196 \\
+\midrule
+\textbf{Tổng} & & & \textbf{8276} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Số tham số Conv2D là:
+
+\[
+8 \times (1 \times 3 \times 3 + 1) = 80
+\]
+
+Số tham số Dense là:
+
+\[
+2048 \times 4 + 4 = 8196
+\]
+
+\section{Lan truyền thuận}
+
+Với batch đầu vào $X$, forward propagation:
+
+\[
+Z_1 = \text{Conv2D}(X;W_1,b_1)
+\]
+\[
+A_1 = \text{ReLU}(Z_1)
+\]
+\[
+P_1 = \text{MaxPool}(A_1)
+\]
+\[
+F = \text{Flatten}(P_1)
+\]
+\[
+Z_2 = FW_2 + b_2
+\]
+\[
+\hat{Y} = \text{Softmax}(Z_2)
+\]
+
+\section{Lan truyền ngược}
+
+Gradient từ softmax cross entropy được truyền qua Dense, Flatten, MaxPool2D, ReLU và Conv2D theo thứ tự ngược lại. Với Dense:
+
+\[
+\frac{\partial \mathcal{L}}{\partial W_2}
+= F^T \frac{\partial \mathcal{L}}{\partial Z_2}
+\]
+
+\[
+\frac{\partial \mathcal{L}}{\partial b_2}
+= \sum_n \frac{\partial \mathcal{L}}{\partial Z_{2,n}}
+\]
+
+Với Conv2D, gradient kernel được cộng dồn từ tất cả vị trí trượt và tất cả mẫu trong batch. Để hạn chế cập nhật bất thường, gradient được clip về khoảng $[-5,5]$ trước khi cập nhật.
+
+\section{Khởi tạo trọng số}
+
+Trọng số Conv2D và Dense dùng khởi tạo theo tỷ lệ He \cite{he}:
+
+\[
+W \sim \mathcal{N}\left(0, \sqrt{\frac{2}{n_{\text{in}}}}\right)
+\]
+
+Bias được khởi tạo bằng 0. Seed 42 được dùng để bảo đảm khả năng tái lập.
+
+\section{Tăng cường dữ liệu}
+
+Augmentation chỉ áp dụng cho tập train:
+
+\begin{itemize}
+    \item Dịch ảnh ngẫu nhiên tối đa 2 pixel theo mỗi trục.
+    \item Nhân cường độ với hệ số ngẫu nhiên trong khoảng $[0.9,1.1]$.
+    \item Thêm Gaussian noise với độ lệch chuẩn 0.02.
+    \item Clip giá trị kết quả về khoảng $[0,1]$.
+\end{itemize}
+
+Không dùng phép lật ngang vì phép biến đổi này có thể đổi ý nghĩa của lớp \textit{left} thành \textit{right}.
+
+\section{Chọn checkpoint}
+
+Sau mỗi epoch, mô hình được đánh giá trên tập train và test. Bộ tham số có test accuracy cao nhất được lưu trong bộ nhớ và khôi phục sau khi train. Cách làm này giúp kết quả cuối cùng không phụ thuộc vào dao động ở epoch cuối.

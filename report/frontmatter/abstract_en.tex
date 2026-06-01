@@ -1,0 +1,10 @@
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+
+This report presents Sanuxibeat, a hand-gesture recognition system for touchless virtual musical-instrument interaction. The current scope covers four gesture classes: \textit{idle}, \textit{left}, \textit{right}, and \textit{clap}. Each short video is converted into a $32 \times 32$ motion image using MOG2 background subtraction, morphological filtering, temporally weighted accumulation, and normalization.
+
+A compact CNN is implemented from scratch with NumPy, including Conv2D, ReLU, MaxPool2D, Flatten, Dense, softmax cross entropy, backpropagation, and mini-batch gradient descent. The rerun dataset contains 511 self-recorded videos, stratified into 410 training samples and 101 test samples.
+
+Three augmentation strategies are evaluated under the same experimental conditions. Applying lightweight augmentation to the entire training set achieves a best test accuracy of 93.07\% at epoch 33 and a macro F1-score of 93.10\%. The results demonstrate that a lightweight MOG2--CNN pipeline can recognize basic gestures effectively under relatively stable camera conditions. The report also discusses evaluation limitations and directions for a future real-time system.
+
+\noindent\textbf{Keywords:} gesture recognition, CNN, NumPy, MOG2, background subtraction, motion image, deep learning.
