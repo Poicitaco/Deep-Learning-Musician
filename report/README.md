@@ -23,8 +23,8 @@ Build the final submission PDF with the official university cover:
 wsl bash -lc "cd /mnt/c/Users/Poicitaco/Desktop/Musician/report && bash build_submission.sh"
 ```
 
-The submission script keeps `main.pdf` as a standalone report, selects page 2 of
-`cover.pdf` (the June 2026 cover), removes the placeholder title page from
+The submission script keeps `main.pdf` as a standalone report, inserts both
+pages of the official `cover.pdf`, removes the placeholder title page from
 `main.pdf`, and writes `Sanuxibeat_Midterm_Report.pdf`. It also regenerates the
 CNN architecture diagram with PlotNeuralNet before compiling the report.
 
