@@ -10,7 +10,10 @@ ROOT = Path(__file__).resolve().parents[1]
 SCRIPT_DIR = ROOT / "scripts"
 sys.path.insert(0, str(SCRIPT_DIR))
 
+from predict_gesture import softmax
 from preprocess_data import LABELS, crop_frame, video_to_motion_image
+from train_cnn_numpy import train_test_split
+from train_simple_cnn_numpy import SimpleCNN, augment_batch
 
 
 FIGURES_DIR = ROOT / "report" / "figures"
@@ -159,6 +162,15 @@ def fit_frame(frame, width=210, height=210):
     return cv2.resize(frame, (width, height), interpolation=cv2.INTER_AREA)
 
 
+def first_frame(video_path):
+    cap = cv2.VideoCapture(str(video_path))
+    ok, frame = cap.read()
+    cap.release()
+    if not ok:
+        raise RuntimeError(f"Cannot read first frame: {video_path}")
+    return frame
+
+
 def build_raw_to_motion():
     video_path = sorted((ROOT / "dataset" / "raw_videos" / "left").glob("*.mp4"))[0]
     frames = read_frames(video_path)
@@ -174,6 +186,253 @@ def build_raw_to_motion():
         cv2.rectangle(image, (x1, 90), (x1 + 210, 300), BLACK, 1)
         put_text(image, label, (x1 + 14, 335), 0.58, BLACK, 1)
     save("raw_to_motion_example.png", image)
+
+
+def draw_tensor_stack(image, x, y, width, height, depth, color, border=BLACK):
+    offset = 7
+    visible_depth = min(depth, 8)
+    for layer in reversed(range(visible_depth)):
+        shift = layer * offset
+        cv2.rectangle(image, (x + shift, y - shift), (x + width + shift, y + height - shift), color, -1)
+        cv2.rectangle(image, (x + shift, y - shift), (x + width + shift, y + height - shift), border, 2)
+
+
+def draw_arrow(image, x1, y1, x2, y2):
+    cv2.arrowedLine(image, (x1, y1), (x2, y2), BLACK, 2, cv2.LINE_AA, tipLength=0.12)
+
+
+def build_cnn_architecture():
+    image = canvas(1700, 610)
+    put_text(image, "Simple CNN architecture implemented from scratch with NumPy", (45, 55), 1.0, BLACK, 2)
+    put_text(image, "Input motion image", (72, 445), 0.62, BLACK, 2)
+    put_text(image, "1 x 32 x 32", (98, 478), 0.58, GRAY, 1)
+    draw_tensor_stack(image, 100, 165, 165, 220, 1, (225, 225, 225))
+
+    draw_arrow(image, 315, 275, 445, 275)
+    put_text(image, "Conv2D", (342, 225), 0.60, BLACK, 2)
+    put_text(image, "8 kernels 3 x 3", (316, 250), 0.47, GRAY, 1)
+    draw_tensor_stack(image, 480, 165, 165, 220, 8, (225, 165, 75))
+    put_text(image, "Feature maps", (495, 445), 0.62, BLACK, 2)
+    put_text(image, "8 x 32 x 32", (510, 478), 0.58, GRAY, 1)
+
+    draw_arrow(image, 720, 275, 835, 275)
+    put_text(image, "ReLU", (758, 225), 0.60, BLACK, 2)
+    put_text(image, "MaxPool 2 x 2", (724, 250), 0.47, GRAY, 1)
+    draw_tensor_stack(image, 865, 215, 95, 125, 8, (145, 195, 105))
+    put_text(image, "Pooled maps", (855, 445), 0.62, BLACK, 2)
+    put_text(image, "8 x 16 x 16", (860, 478), 0.58, GRAY, 1)
+
+    draw_arrow(image, 1020, 275, 1120, 275)
+    put_text(image, "Flatten", (1035, 245), 0.60, BLACK, 2)
+    vector_x = 1150
+    for i in range(18):
+        cv2.rectangle(image, (vector_x, 145 + i * 14), (vector_x + 25, 156 + i * 14), (190, 205, 230), -1)
+        cv2.rectangle(image, (vector_x, 145 + i * 14), (vector_x + 25, 156 + i * 14), BLACK, 1)
+    put_text(image, "Vector", (1124, 445), 0.62, BLACK, 2)
+    put_text(image, "2048", (1138, 478), 0.58, GRAY, 1)
+
+    draw_arrow(image, 1200, 275, 1300, 275)
+    put_text(image, "Dense", (1222, 245), 0.60, BLACK, 2)
+    node_y = [195, 245, 295, 345]
+    for y in node_y:
+        cv2.circle(image, (1340, y), 17, (205, 175, 110), -1)
+        cv2.circle(image, (1340, y), 17, BLACK, 2)
+    put_text(image, "4 logits", (1305, 445), 0.62, BLACK, 2)
+
+    draw_arrow(image, 1380, 275, 1495, 275)
+    put_text(image, "Softmax", (1400, 245), 0.60, BLACK, 2)
+    cv2.ellipse(image, (1570, 275), (82, 42), 0, 0, 360, (220, 220, 220), -1)
+    cv2.ellipse(image, (1570, 275), (82, 42), 0, 0, 360, BLACK, 2)
+    put_text(image, "probabilities", (1517, 281), 0.48, BLACK, 1)
+    put_text(image, "idle | left | right | clap", (1460, 445), 0.55, BLACK, 2)
+
+    put_text(image, "Learnable parameters: Conv2D = 80 | Dense = 8196 | Total = 8276", (45, 565), 0.63, GRAY, 1)
+    save("cnn_architecture.png", image)
+
+
+def build_raw_dataset_grid():
+    image = canvas(1360, 820)
+    put_text(image, "Raw dataset examples sampled from the four gesture classes", (42, 50), 0.9, BLACK, 2)
+    cell_w, cell_h = 190, 145
+    for row, label in enumerate(LABELS):
+        videos = sorted((ROOT / "dataset" / "raw_videos" / label).glob("*.mp4"))
+        positions = np.linspace(0, len(videos) - 1, 6, dtype=int)
+        put_text(image, label, (42, 138 + row * 168), 0.72, BLACK, 2)
+        for col, index in enumerate(positions):
+            frame = first_frame(videos[index])
+            frame = fit_frame(frame, cell_w, cell_h)
+            x1 = 140 + col * 200
+            y1 = 78 + row * 168
+            image[y1:y1 + cell_h, x1:x1 + cell_w] = frame
+            cv2.rectangle(image, (x1, y1), (x1 + cell_w, y1 + cell_h), BLACK, 1)
+    put_text(image, "Six examples per class. Faces are not required by the classifier; CNN input is the MOG2 motion image.", (42, 790), 0.52, GRAY, 1)
+    save("raw_dataset_grid.png", image)
+
+
+def build_preprocessing_stages():
+    video_path = sorted((ROOT / "dataset" / "raw_videos" / "left").glob("*.mp4"))[0]
+    frames = read_frames(video_path)
+    raw = frames[len(frames) // 2]
+    cropped = crop_frame(raw, 0.10, 0.95)
+    small = cv2.resize(cropped, (32, 32))
+    gray = cv2.cvtColor(small, cv2.COLOR_BGR2GRAY)
+    blurred = cv2.GaussianBlur(gray, (5, 5), 0)
+
+    mog2 = cv2.createBackgroundSubtractorMOG2(history=20, varThreshold=25, detectShadows=False)
+    kernel = np.ones((3, 3), np.uint8)
+    chosen_mask = None
+    chosen_clean = None
+    best_area = -1
+    for frame_index, frame in enumerate(frames):
+        resized = cv2.resize(crop_frame(frame, 0.10, 0.95), (32, 32))
+        value = cv2.GaussianBlur(cv2.cvtColor(resized, cv2.COLOR_BGR2GRAY), (5, 5), 0)
+        mask = mog2.apply(value)
+        clean = cv2.morphologyEx(mask, cv2.MORPH_OPEN, kernel)
+        clean = cv2.morphologyEx(clean, cv2.MORPH_CLOSE, kernel)
+        area = int(np.count_nonzero(clean))
+        if frame_index >= 3 and area > best_area:
+            chosen_mask = mask.copy()
+            chosen_clean = clean.copy()
+            best_area = area
+    motion = video_to_motion_image(video_path, 32, 0.10, 0.95)
+
+    panels = [
+        fit_frame(raw, 180, 180),
+        cv2.cvtColor(cv2.resize(gray, (180, 180), interpolation=cv2.INTER_NEAREST), cv2.COLOR_GRAY2BGR),
+        cv2.cvtColor(cv2.resize(blurred, (180, 180), interpolation=cv2.INTER_NEAREST), cv2.COLOR_GRAY2BGR),
+        cv2.cvtColor(cv2.resize(chosen_mask, (180, 180), interpolation=cv2.INTER_NEAREST), cv2.COLOR_GRAY2BGR),
+        cv2.cvtColor(cv2.resize(chosen_clean, (180, 180), interpolation=cv2.INTER_NEAREST), cv2.COLOR_GRAY2BGR),
+        colorize_motion(motion, 180, 180),
+    ]
+    labels = ["Crop frame", "Grayscale", "Gaussian blur", "MOG2 mask", "Morphology", "Motion image"]
+    image = canvas(1430, 330)
+    put_text(image, "Preprocessing stages for one gesture video", (42, 48), 0.9, BLACK, 2)
+    for i, (panel, label) in enumerate(zip(panels, labels)):
+        x1 = 35 + i * 232
+        image[92:272, x1:x1 + 180] = panel
+        cv2.rectangle(image, (x1, 92), (x1 + 180, 272), BLACK, 1)
+        put_text(image, label, (x1 + 8, 308), 0.54, BLACK, 1)
+        if i < len(panels) - 1:
+            draw_arrow(image, x1 + 184, 182, x1 + 222, 182)
+    save("preprocessing_stages.png", image)
+
+
+def build_augmentation_examples():
+    x = np.load(ROOT / "dataset" / "processed" / "X_motion.npy")
+    y = np.load(ROOT / "dataset" / "processed" / "y.npy")
+    sample_index = int(np.where(y == 1)[0][len(np.where(y == 1)[0]) // 2])
+    original = x[sample_index:sample_index + 1]
+    variants = [original[0, 0]]
+    rng = np.random.default_rng(7)
+    for _ in range(4):
+        variants.append(augment_batch(original, np.array([1]), rng=rng)[0, 0])
+    labels = ["Original", "Variant 1", "Variant 2", "Variant 3", "Variant 4"]
+    image = canvas(1280, 355)
+    put_text(image, "Training augmentation examples for one left motion image", (42, 48), 0.9, BLACK, 2)
+    for i, (variant, label) in enumerate(zip(variants, labels)):
+        panel = colorize_motion(variant, 205, 205)
+        x1 = 35 + i * 248
+        image[90:295, x1:x1 + 205] = panel
+        cv2.rectangle(image, (x1, 90), (x1 + 205, 295), BLACK, 1)
+        put_text(image, label, (x1 + 54, 332), 0.62, BLACK, 1)
+    save("augmentation_examples.png", image)
+
+
+def load_test_predictions():
+    x = np.load(ROOT / "dataset" / "processed" / "X_motion.npy")
+    y = np.load(ROOT / "dataset" / "processed" / "y.npy")
+    rng = np.random.default_rng(42)
+    _, test_idx = train_test_split(x, y, 0.2, rng)
+    x_test, y_test = x[test_idx], y[test_idx]
+    model = SimpleCNN(num_classes=len(LABELS), input_size=32, seed=42)
+    model.load(MAIN_RUN / "simple_cnn_numpy_model.npz")
+    probs = softmax(model.forward(x_test))
+    preds = probs.argmax(axis=1)
+    confidence = probs.max(axis=1)
+    return x_test, y_test, preds, confidence
+
+
+def draw_prediction_cell(image, x1, y1, motion, true_label, predicted_label, confidence, width=155, height=155):
+    panel = colorize_motion(motion, width, height)
+    image[y1:y1 + height, x1:x1 + width] = panel
+    border = GREEN if true_label == predicted_label else RED
+    cv2.rectangle(image, (x1, y1), (x1 + width, y1 + height), border, 3)
+    put_text(image, f"true: {true_label}", (x1, y1 + height + 25), 0.48, BLACK, 1)
+    put_text(image, f"pred: {predicted_label}", (x1, y1 + height + 48), 0.48, border, 2)
+    put_text(image, f"conf: {confidence:.3f}", (x1, y1 + height + 70), 0.44, GRAY, 1)
+
+
+def build_test_prediction_gallery():
+    x_test, y_test, preds, confidence = load_test_predictions()
+    selected = []
+    for label_index in range(len(LABELS)):
+        indices = np.where(y_test == label_index)[0]
+        ordered = indices[np.argsort(confidence[indices])]
+        selected.extend([int(ordered[0]), int(ordered[len(ordered) // 2]), int(ordered[-1])])
+
+    image = canvas(1280, 870)
+    put_text(image, "Test prediction gallery: true label, predicted label and confidence", (42, 50), 0.9, BLACK, 2)
+    for i, index in enumerate(selected):
+        row, col = divmod(i, 6)
+        x1 = 52 + col * 202
+        y1 = 92 + row * 360
+        draw_prediction_cell(
+            image,
+            x1,
+            y1,
+            x_test[index, 0],
+            LABELS[int(y_test[index])],
+            LABELS[int(preds[index])],
+            float(confidence[index]),
+        )
+    put_text(image, "Green border: correct prediction | Red border: misclassification", (42, 835), 0.54, GRAY, 1)
+    save("test_prediction_gallery.png", image)
+
+
+def build_misclassified_examples():
+    x_test, y_test, preds, confidence = load_test_predictions()
+    wrong = np.where(y_test != preds)[0]
+    image = canvas(1460, 430)
+    put_text(image, f"Misclassified test examples ({len(wrong)} of {len(y_test)} test videos)", (42, 50), 0.9, BLACK, 2)
+    for i, index in enumerate(wrong):
+        x1 = 38 + i * 202
+        draw_prediction_cell(
+            image,
+            x1,
+            92,
+            x_test[index, 0],
+            LABELS[int(y_test[index])],
+            LABELS[int(preds[index])],
+            float(confidence[index]),
+            width=150,
+            height=150,
+        )
+    put_text(image, "The dominant errors involve idle or gestures with weak accumulated motion.", (42, 400), 0.54, GRAY, 1)
+    save("misclassified_examples.png", image)
+
+
+def build_visual_inference_demo():
+    video_path = ROOT / "dataset" / "unlabeled" / "sample_0001.mp4"
+    if not video_path.exists():
+        print("skip visual_inference_demo.png: no dataset/unlabeled/sample_0001.mp4")
+        return
+    subprocess_script = ROOT / "scripts" / "demo_visualize.py"
+    output_path = FIGURES_DIR / "visual_inference_demo.png"
+    import subprocess
+    subprocess.run(
+        [
+            sys.executable,
+            str(subprocess_script),
+            "--video",
+            str(video_path),
+            "--output",
+            str(output_path),
+            "--no-display",
+        ],
+        cwd=ROOT,
+        check=True,
+    )
+    print(f"saved {output_path.relative_to(ROOT)}")
 
 
 def build_training_curves(metrics):
@@ -313,12 +572,19 @@ def main():
     }
     main_metrics = all_metrics["All classes"]
     build_dataset_distribution()
+    build_raw_dataset_grid()
     build_motion_examples()
     build_raw_to_motion()
+    build_preprocessing_stages()
+    build_augmentation_examples()
+    build_cnn_architecture()
     build_training_curves(main_metrics)
     build_augmentation_comparison(all_metrics)
     build_confusion_matrix(main_metrics)
     build_per_class_metrics(main_metrics)
+    build_test_prediction_gallery()
+    build_misclassified_examples()
+    build_visual_inference_demo()
 
 
 if __name__ == "__main__":

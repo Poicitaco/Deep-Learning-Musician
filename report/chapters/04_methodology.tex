@@ -46,6 +46,13 @@ Dense & $4$ & 4 logits & 8196 \\
 \end{tabular}
 \end{table}
 
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{diagrams/cnn_architecture_plotneuralnet.pdf}
+\caption{Kiến trúc Simple CNN được cài đặt từ đầu bằng NumPy và trực quan hóa bằng PlotNeuralNet. Mô hình nhận motion image một kênh kích thước $32 \times 32$ và trả về xác suất của bốn lớp.}
+\label{fig:cnn_architecture}
+\end{figure}
+
 Số tham số Conv2D là:
 
 \[
@@ -119,6 +126,13 @@ Augmentation chỉ áp dụng cho tập train:
 \end{itemize}
 
 Không dùng phép lật ngang vì phép biến đổi này có thể đổi ý nghĩa của lớp \textit{left} thành \textit{right}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.96\textwidth]{figures/augmentation_examples.png}
+\caption{Ví dụ tăng cường dữ liệu của một motion image lớp \textit{left}. Các biến thể giữ nguyên ý nghĩa nhãn nhưng thay đổi nhẹ vị trí, cường độ và nhiễu.}
+\label{fig:augmentation_examples}
+\end{figure}
 
 \section{Chọn checkpoint}
 

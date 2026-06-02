@@ -1,0 +1,160 @@
+
+\documentclass[border=8pt, multi, tikz]{standalone}
+\usepackage{import}
+\subimport{../../artifacts/PlotNeuralNet/layers/}{init}
+\usetikzlibrary{positioning}
+\usetikzlibrary{3d} %for including external image
+\usepackage[utf8]{inputenc}
+\usepackage[T5]{fontenc}
+\usepackage[vietnamese]{babel}
+\usetikzlibrary{calc}
+
+\def\ConvColor{rgb:yellow,5;red,2.5;white,5}
+\def\ConvReluColor{rgb:yellow,5;red,5;white,5}
+\def\PoolColor{rgb:red,1;black,0.3}
+\def\UnpoolColor{rgb:blue,2;green,1;black,0.3}
+\def\FcColor{rgb:blue,5;red,2.5;white,5}
+\def\FcReluColor{rgb:blue,5;red,5;white,4}
+\def\SoftmaxColor{rgb:magenta,5;black,7}
+\def\SumColor{rgb:blue,5;green,15}
+
+\def\InputColor{rgb:gray,3;white,7}
+\def\FeatureColor{rgb:blue,4;cyan,2;white,5}
+\def\PoolMapColor{rgb:green,4;yellow,1;white,5}
+\def\VectorColor{rgb:blue,1;white,7}
+\def\DenseColor{rgb:red,2;yellow,3;white,5}
+\definecolor{LearnableColor}{RGB}{255,244,214}
+\definecolor{LearnableBorder}{RGB}{202,128,20}
+
+\newcommand{\copymidarrow}{\tikz \draw[-Stealth,line width=0.8mm,draw={rgb:blue,4;red,1;green,1;black,3}] (-0.3,0) -- ++(0.3,0);}
+
+\begin{document}
+\begin{tikzpicture}
+\tikzstyle{connection}=[ultra thick,every node/.style={sloped,allow upside down},draw=\edgecolor,opacity=0.7]
+\tikzstyle{copyconnection}=[ultra thick,every node/.style={sloped,allow upside down},draw={rgb:blue,4;red,1;green,1;black,3},opacity=0.7]
+
+\node[font=\Large\bfseries, align=center] at (10.8,6.6,0)
+    {Kiến trúc Simple CNN của Sanuxibeat};
+\node[font=\small, text=gray, align=center] at (10.8,5.9,0)
+    {Motion image được nén thành bốn xác suất cử chỉ};
+
+\pic[shift={(0,0,0)}] at (0,0,0)
+    {Box={
+        name=input,
+        caption=,
+        xlabel={{1, }},
+        zlabel=32,
+        fill=\InputColor,
+        opacity=0.82,
+        height=32,
+        width=1,
+        depth=32
+        }
+    };
+
+\pic[shift={(3.4,0,0)}] at (input-east)
+    {Box={
+        name=conv,
+        caption=,
+        xlabel={{8, }},
+        zlabel=32,
+        fill=\FeatureColor,
+        opacity=0.82,
+        height=32,
+        width=4,
+        depth=32
+        }
+    };
+
+\draw [connection]  (input-east)    -- node {\midarrow} (conv-west);
+
+\pic[shift={(3.0,0,0)}] at (conv-east)
+    {Box={
+        name=pool,
+        caption=,
+        xlabel={{8, }},
+        zlabel=16,
+        fill=\PoolMapColor,
+        opacity=0.82,
+        height=16,
+        width=3,
+        depth=16
+        }
+    };
+
+\draw [connection]  (conv-east)    -- node {\midarrow} (pool-west);
+
+\pic[shift={(3.0,0,0)}] at (pool-east)
+    {Box={
+        name=flatten,
+        caption=,
+        xlabel={{2048, }},
+        zlabel=,
+        fill=\VectorColor,
+        opacity=0.82,
+        height=6,
+        width=2,
+        depth=20
+        }
+    };
+
+\draw [connection]  (pool-east)    -- node {\midarrow} (flatten-west);
+
+\pic[shift={(2.8,0,0)}] at (flatten-east)
+    {Box={
+        name=dense,
+        caption=,
+        xlabel={{4, }},
+        zlabel=,
+        fill=\DenseColor,
+        opacity=0.82,
+        height=5,
+        width=2.5,
+        depth=12
+        }
+    };
+
+\draw [connection]  (flatten-east)    -- node {\midarrow} (dense-west);
+
+\pic[shift={(2.8,0,0)}] at (dense-east)
+    {Box={
+        name=softmax,
+        caption=,
+        xlabel={{4, }},
+        zlabel=,
+        fill=\SoftmaxColor,
+        opacity=0.82,
+        height=5,
+        width=2.5,
+        depth=12
+        }
+    };
+
+\draw [connection]  (dense-east)    -- node {\midarrow} (softmax-west);
+
+\node[align=center, text width=3.2cm] at ($(input-south)+(-0.7,-3.0,0)$)
+    {\textbf{Đầu vào}\\$1 \times 32 \times 32$};
+\node[align=center, text width=3.8cm] at ($(conv-south)+(0.9,-3.0,0)$)
+    {\textbf{Conv2D $3 \times 3$ + ReLU}\\$8 \times 32 \times 32$};
+\node[align=center, text width=3.6cm] at ($(pool-south)+(0,-2.4,0)$)
+    {\textbf{MaxPool $2 \times 2$}\\$8 \times 16 \times 16$};
+\node[align=center, text width=2.6cm] at ($(flatten-south)+(0,-1.9,0)$)
+    {\textbf{Flatten}\\vector 2048};
+\node[align=center, text width=2.4cm] at ($(dense-south)+(0,-1.7,0)$)
+    {\textbf{Dense}\\4 logits};
+\node[align=center, text width=2.8cm] at ($(softmax-south)+(0,-1.7,0)$)
+    {\textbf{Softmax}\\xác suất};
+\node[align=center, font=\small] at ($(softmax-east)+(2.7,0,0)$)
+    {\textbf{Bốn lớp đầu ra}\\idle\\left\\right\\clap};
+\draw [connection] (softmax-east) -- node {\midarrow} ($(softmax-east)+(1.2,0,0)$);
+\node[rounded corners=2pt, fill=LearnableColor, draw=LearnableBorder,
+      inner xsep=5pt, inner ysep=2pt, font=\scriptsize\bfseries]
+      at ($(conv-north)+(0,1.0,0)$) {HỌC THAM SỐ};
+\node[rounded corners=2pt, fill=LearnableColor, draw=LearnableBorder,
+      inner xsep=5pt, inner ysep=2pt, font=\scriptsize\bfseries]
+      at ($(dense-north)+(0,1.0,0)$) {HỌC THAM SỐ};
+\node[align=center, font=\small] at ($(pool-south)+(6.4,-4.0,0)$)
+    {Tham số học được: Conv2D = 80 \quad Dense = 8196 \quad Tổng = 8276};
+
+\end{tikzpicture}
+\end{document}

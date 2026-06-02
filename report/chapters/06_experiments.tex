@@ -90,6 +90,13 @@ clap & 0 & 0 & 0 & 25 \\
 
 Mô hình dự đoán đúng 94 trên 101 mẫu, tương ứng accuracy 93.07\%. Lớp \textit{clap} đạt recall 100\%. Các nhầm lẫn chủ yếu liên quan đến \textit{idle}: ba mẫu \textit{left} và một mẫu \textit{right} bị dự đoán thành \textit{idle}; hai mẫu \textit{idle} bị dự đoán thành \textit{clap}.
 
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{figures/test_prediction_gallery.png}
+\caption{Một số motion image trong tập test kèm nhãn thật, nhãn dự đoán và confidence. Viền xanh là dự đoán đúng; viền đỏ là dự đoán sai.}
+\label{fig:test_prediction_gallery}
+\end{figure}
+
 \section{Precision, recall và F1-score}
 
 \begin{table}[H]
@@ -137,6 +144,13 @@ Lớp \textit{idle} có F1-score thấp nhất. Nguyên nhân hợp lý là \tex
 
 Lớp \textit{right} và \textit{clap} dễ nhận diện hơn. \textit{right} có pattern hướng ổn định, còn \textit{clap} có chuyển động tập trung vào vùng giữa. Không có mẫu \textit{left} nào bị nhầm sang \textit{right} và ngược lại, cho thấy biểu diễn motion image vẫn giữ được thông tin hướng cần thiết.
 
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{figures/misclassified_examples.png}
+\caption{Toàn bộ 7 mẫu bị phân loại sai trong 101 video test. Các lỗi chủ yếu liên quan đến \textit{idle} hoặc motion image có tín hiệu chuyển động yếu và không ổn định.}
+\label{fig:misclassified_examples}
+\end{figure}
+
 \section{Kiểm tra định tính trên video không nhãn}
 
 Sau huấn luyện, checkpoint chính được chạy trên 5 video trong \texttt{dataset/unlabeled}. Các video này không có nhãn ground truth nên kết quả dưới đây chỉ là kiểm tra định tính, không được cộng vào accuracy.
@@ -159,6 +173,13 @@ sample\_0005.mp4 & clap & 0.748 \\
 
 \texttt{sample\_0003.mp4} có confidence thấp nhất, 0.575. Đây là mẫu phù hợp để kiểm tra thủ công đầu tiên khi phân tích các tình huống khó.
 
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{figures/visual_inference_demo.png}
+\caption{Màn hình suy luận trực quan trên video không nhãn: frame gốc, foreground mask MOG2, motion image $32 \times 32$, phân phối softmax và kết quả cuối cùng.}
+\label{fig:visual_inference_demo}
+\end{figure}
+
 \section{Giới hạn của đánh giá}
 
 \begin{itemize}
@@ -167,3 +188,21 @@ sample\_0005.mp4 & clap & 0.748 \\
     \item Các video chủ yếu có nền và góc camera tương đối giống nhau.
     \item Chưa đo latency realtime và chưa đánh giá ảnh hưởng của ánh sáng thay đổi mạnh.
 \end{itemize}
+
+\section{Khả năng tái lập số liệu}
+
+Kết quả chính được lưu dưới dạng tệp JSON cùng checkpoint của mô hình. Một bản snapshot của các chỉ số và đầu ra kiểm tra cũng được lưu trong thư mục \texttt{report/evidence}. Accuracy có thể được đối chiếu trực tiếp từ confusion matrix: tổng các phần tử trên đường chéo là 94 và tổng số mẫu test là 101, do đó:
+
+\[
+    \mathrm{Accuracy} = \frac{94}{101} \approx 0.930693 = 93.07\%.
+\]
+
+Script kiểm tra độc lập đọc lại dữ liệu đã tiền xử lý, confusion matrix và macro F1-score:
+
+\begin{lstlisting}[language=bash]
+uv run scripts/verify_report_metrics.py
+\end{lstlisting}
+
+Script đồng thời in mã băm SHA-256 của dữ liệu và tệp metrics. Khi dữ liệu hoặc chỉ số thay đổi, mã băm cũng thay đổi; nhờ đó có thể xác định chính xác phiên bản dữ liệu đã tạo ra kết quả trong báo cáo.
+
+Checkpoint hiện được chọn theo accuracy trên tập test để phục vụ baseline giữa kỳ. Trong bước phát triển tiếp theo, dữ liệu cần được tách thành train, validation và test: validation dùng để chọn checkpoint, còn test chỉ dùng một lần ở cuối để đánh giá khách quan hơn.

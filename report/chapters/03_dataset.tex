@@ -31,6 +31,13 @@ clap & Hai tay đi vào nhau và kết thúc gần trung tâm \\
 
 Không quay cả chu kỳ đi và quay về cho lớp \textit{left}/\textit{right}. Nếu một video \textit{left} chứa cả pha quay về trung tâm, motion pattern có thể chứa thành phần giống cử chỉ \textit{right}, làm tăng mơ hồ nhãn.
 
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{figures/raw_dataset_grid.png}
+\caption{Một số frame dữ liệu thô của bốn lớp cử chỉ. Ảnh thô dùng để quan sát điều kiện quay; đầu vào thực tế của CNN là motion image sau tiền xử lý.}
+\label{fig:raw_dataset_grid}
+\end{figure}
+
 \section{Phân bố dữ liệu sau khi chạy lại}
 
 Pipeline được chạy lại trên toàn bộ video hiện có. Tổng số mẫu là 511, phân bố gần cân bằng:
@@ -95,6 +102,13 @@ Trọng số thời gian & $w_t = 0.5 + t/60$ \\
 \includegraphics[width=0.62\textwidth]{figures/mog2_preprocessing.png}
 \caption{Flow diagram tiền xử lý video bằng MOG2.}
 \label{fig:mog2_preprocessing_flow}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{figures/preprocessing_stages.png}
+\caption{Trực quan hóa các giai đoạn tiền xử lý trên một video cử chỉ: crop, grayscale, Gaussian blur, MOG2, morphology và motion image tích lũy.}
+\label{fig:preprocessing_stages}
 \end{figure}
 
 \begin{figure}[H]

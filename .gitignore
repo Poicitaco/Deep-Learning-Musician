@@ -17,3 +17,5 @@ report/*.log
 report/*.lot
 report/*.out
 report/*.toc
+report/diagrams/*.aux
+report/diagrams/*.log

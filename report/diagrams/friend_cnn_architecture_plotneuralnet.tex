@@ -1,0 +1,207 @@
+
+\documentclass[border=8pt, multi, tikz]{standalone}
+\usepackage{import}
+\subimport{../../artifacts/PlotNeuralNet/layers/}{init}
+\usetikzlibrary{positioning}
+\usetikzlibrary{3d} %for including external image
+\usepackage[utf8]{inputenc}
+\usepackage[T5]{fontenc}
+\usepackage[vietnamese]{babel}
+\usetikzlibrary{calc}
+
+\def\ConvColor{rgb:yellow,5;red,2.5;white,5}
+\def\ConvReluColor{rgb:yellow,5;red,5;white,5}
+\def\PoolColor{rgb:red,1;black,0.3}
+\def\UnpoolColor{rgb:blue,2;green,1;black,0.3}
+\def\FcColor{rgb:blue,5;red,2.5;white,5}
+\def\FcReluColor{rgb:blue,5;red,5;white,4}
+\def\SoftmaxColor{rgb:magenta,5;black,7}
+\def\SumColor{rgb:blue,5;green,15}
+
+\def\InputColor{rgb:gray,2;white,8}
+\def\ConvOneColor{rgb:blue,4;cyan,3;white,5}
+\def\ConvTwoColor{rgb:blue,5;violet,2;white,5}
+\def\PoolMapColor{rgb:green,4;yellow,2;white,6}
+\def\VectorColor{rgb:violet,2;white,8}
+\def\DenseColor{rgb:red,2;yellow,4;white,6}
+\def\OutputColor{rgb:red,4;yellow,1;white,5}
+\definecolor{LearnableColor}{RGB}{255,244,214}
+\definecolor{LearnableBorder}{RGB}{202,128,20}
+
+\newcommand{\copymidarrow}{\tikz \draw[-Stealth,line width=0.8mm,draw={rgb:blue,4;red,1;green,1;black,3}] (-0.3,0) -- ++(0.3,0);}
+
+\begin{document}
+\begin{tikzpicture}
+\tikzstyle{connection}=[ultra thick,every node/.style={sloped,allow upside down},draw=\edgecolor,opacity=0.7]
+\tikzstyle{copyconnection}=[ultra thick,every node/.style={sloped,allow upside down},draw={rgb:blue,4;red,1;green,1;black,3},opacity=0.7]
+
+\node[font=\Large\bfseries, align=center] at (13.0,7.2,0)
+    {Kiến trúc CNN phân loại nhị phân};
+\node[font=\small, text=gray, align=center] at (13.0,6.4,0)
+    {Hai khối trích xuất đặc trưng và hai lớp Dense học tham số};
+
+\pic[shift={(0,0,0)}] at (0,0,0)
+    {Box={
+        name=input,
+        fill=\InputColor,
+        opacity=0.86,
+        height=30,
+        width=1,
+        depth=30
+        }
+    };
+
+\pic[shift={(2.4,0,0)}] at (input-east)
+    {Box={
+        name=conv1,
+        fill=\ConvOneColor,
+        opacity=0.86,
+        height=30,
+        width=4,
+        depth=30
+        }
+    };
+
+\draw [connection] (input-east) -- node {\midarrow}
+    node[midway, above=7pt, sloped=false, font=\small\bfseries] {}
+    (conv1-west);
+
+\pic[shift={(2.3,0,0)}] at (conv1-east)
+    {Box={
+        name=pool1,
+        fill=\PoolMapColor,
+        opacity=0.86,
+        height=17,
+        width=3,
+        depth=17
+        }
+    };
+
+\draw [connection] (conv1-east) -- node {\midarrow}
+    node[midway, above=7pt, sloped=false, font=\small\bfseries] {ReLU}
+    (pool1-west);
+
+\pic[shift={(2.6,0,0)}] at (pool1-east)
+    {Box={
+        name=conv2,
+        fill=\ConvTwoColor,
+        opacity=0.86,
+        height=17,
+        width=5,
+        depth=17
+        }
+    };
+
+\draw [connection] (pool1-east) -- node {\midarrow}
+    node[midway, above=7pt, sloped=false, font=\small\bfseries] {}
+    (conv2-west);
+
+\pic[shift={(2.3,0,0)}] at (conv2-east)
+    {Box={
+        name=pool2,
+        fill=\PoolMapColor,
+        opacity=0.86,
+        height=10,
+        width=4,
+        depth=10
+        }
+    };
+
+\draw [connection] (conv2-east) -- node {\midarrow}
+    node[midway, above=7pt, sloped=false, font=\small\bfseries] {ReLU}
+    (pool2-west);
+
+\pic[shift={(2.5,0,0)}] at (pool2-east)
+    {Box={
+        name=flatten,
+        fill=\VectorColor,
+        opacity=0.86,
+        height=5,
+        width=2,
+        depth=17
+        }
+    };
+
+\draw [connection] (pool2-east) -- node {\midarrow}
+    node[midway, above=7pt, sloped=false, font=\small\bfseries] {}
+    (flatten-west);
+
+\pic[shift={(2.4,0,0)}] at (flatten-east)
+    {Box={
+        name=dense1,
+        fill=\DenseColor,
+        opacity=0.86,
+        height=5,
+        width=2.5,
+        depth=11
+        }
+    };
+
+\draw [connection] (flatten-east) -- node {\midarrow}
+    node[midway, above=7pt, sloped=false, font=\small\bfseries] {}
+    (dense1-west);
+
+\pic[shift={(2.5,0,0)}] at (dense1-east)
+    {Box={
+        name=dense2,
+        fill=\OutputColor,
+        opacity=0.86,
+        height=4,
+        width=2.5,
+        depth=8
+        }
+    };
+
+\draw [connection] (dense1-east) -- node {\midarrow}
+    node[midway, above=7pt, sloped=false, font=\small\bfseries] {ReLU}
+    (dense2-west);
+
+\draw [connection] (dense2-east) -- node {\midarrow} ($(dense2-east)+(1.7,0,0)$);
+\node[align=center, font=\small] at ($(dense2-east)+(2.9,0,0)$)
+    {\textbf{Đầu ra}\\1 logit};
+
+\node[align=center, text width=3.7cm] at ($(input-south)+(0,-3.1,0)$)
+    {\textbf{Input}\\$1 \times 48 \times 48$};
+
+\node[align=center, text width=3.7cm] at ($(conv1-south)+(0,-3.1,0)$)
+    {\textbf{Conv2D $3 \times 3$}\\$8 \times 48 \times 48$};
+
+\node[align=center, text width=3.7cm] at ($(pool1-south)+(0,-2.5,0)$)
+    {\textbf{MaxPool $2 \times 2$}\\$8 \times 24 \times 24$};
+
+\node[align=center, text width=3.7cm] at ($(conv2-south)+(0,-2.5,0)$)
+    {\textbf{Conv2D $3 \times 3$}\\$16 \times 24 \times 24$};
+
+\node[align=center, text width=3.7cm] at ($(pool2-south)+(0,-2.2,0)$)
+    {\textbf{MaxPool $2 \times 2$}\\$16 \times 12 \times 12$};
+
+\node[align=center, text width=3.7cm] at ($(flatten-south)+(0,-1.8,0)$)
+    {\textbf{Flatten}\\$2304$};
+
+\node[align=center, text width=3.7cm] at ($(dense1-south)+(0,-1.7,0)$)
+    {\textbf{Dense}\\$2304 \rightarrow 32$};
+
+\node[align=center, text width=3.7cm] at ($(dense2-south)+(0,-1.6,0)$)
+    {\textbf{Dense}\\$32 \rightarrow 1$};
+
+\node[rounded corners=2pt, fill=LearnableColor, draw=LearnableBorder,
+      inner xsep=5pt, inner ysep=2pt, font=\scriptsize\bfseries]
+      at ($(conv1-north)+(0,1.0,0)$) {HỌC THAM SỐ};
+
+\node[rounded corners=2pt, fill=LearnableColor, draw=LearnableBorder,
+      inner xsep=5pt, inner ysep=2pt, font=\scriptsize\bfseries]
+      at ($(conv2-north)+(0,1.0,0)$) {HỌC THAM SỐ};
+
+\node[rounded corners=2pt, fill=LearnableColor, draw=LearnableBorder,
+      inner xsep=5pt, inner ysep=2pt, font=\scriptsize\bfseries]
+      at ($(dense1-north)+(0,1.0,0)$) {HỌC THAM SỐ};
+
+\node[rounded corners=2pt, fill=LearnableColor, draw=LearnableBorder,
+      inner xsep=5pt, inner ysep=2pt, font=\scriptsize\bfseries]
+      at ($(dense2-north)+(0,1.0,0)$) {HỌC THAM SỐ};
+
+\node[align=center, font=\small, text=gray] at ($(pool2-south)+(3.2,-4.0,0)$)
+    {Giả định: Conv2D dùng padding = 1; sau mỗi khối convolution là ReLU và MaxPool $2 \times 2$.};
+
+\end{tikzpicture}
+\end{document}
